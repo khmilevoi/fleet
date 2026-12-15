@@ -6,8 +6,91 @@ sprite and model APIs) are available, ranks them per task class from public benc
 and dispatches work: nested Orca sessions for subscriptions, key-injected processes for
 pay-per-call APIs.
 
-Status: design. See [docs/spec.md](docs/spec.md).
+Status: v1. See [docs/spec.md](docs/spec.md).
 
-Secrets live outside any repository, in `~/.agents/fleet/secrets.env`.
+## Requirements
+
+- Node.js 20+ (no npm dependencies).
+- Orca for agents: its CLI from `ORCA_CLI_COMMAND`, else `orca` on PATH.
+- Agent CLIs for login checks: `claude`, `codex`, `agy`.
+- Keys in `~/.agents/fleet/secrets.env` (`KEY=value` lines). Never in a repository.
+
+## Usage
+
+```sh
+node bin/fleet.js detect                 # writes ~/.agents/fleet/inventory.json
+node bin/fleet.js bench refresh          # installs data/benchmarks.json as the active scores
+node bin/fleet.js route                  # every class; or: route --class implement
+node bin/fleet.js run --class implement --title "Fix login" --prompt-file task.md --dry-run
+node bin/fleet.js exec --with pixellab -- node scripts/make-sprite.js
+```
+
+`npm link` puts `fleet` on PATH.
+
+| Command | Does |
+| --- | --- |
+| `detect [--offline] [--json]` | Agents from `orca agent installed` and `orca agent models`, a login check per agent CLI (`claude auth status --json`, `codex login status`, `agy login --status`), key presence plus one read-only call per API. Reports new and vanished models. |
+| `bench refresh [--from <file>]` | Validates a benchmarks file (default: the shipped seed) and makes it active; lists leaderboard names missing from `aliases`. `bench validate [--file <f>]` only checks. |
+| `route [--class <class\|role>] [--json]` | Ranked candidates per class with the reason for each place, and the excluded resources with why. |
+| `run --class <c> --title <t> --prompt-file <f> [--project <dir>] [--out <dir>] [--dry-run]` | Starts one nested Orca worker (`orca orchestration worker-start --worktree current --keep-open`) on the first candidate. API candidates run on the `run.apiDriver` agent, told to use `fleet exec`. Exit code 3 outside Orca; never retries. |
+| `exec --with <res>[,<res>] -- <cmd...>` | Runs the command with only those resources' keys in its environment; every other known key is stripped. |
+
+Files live in `FLEET_HOME` (default `~/.agents/fleet`): `config.toml`, `secrets.env`,
+`inventory.json`, `benchmarks.json`, `runs/` (worker specs).
+
+### Routing
+
+1. Keep resources that have the class capability and are available (installed and logged in, or
+   key present and not rejected).
+2. Score each model by its benchmark results for the class, each normalized to the leader of its
+   leaderboard and averaged. Scores older than `routing.maxAgeDays` are ignored.
+3. Within `routing.margin` (default 0.05) of the best, subscriptions go before pay-per-call.
+   Unscored candidates follow, in the class's `preference` order.
+4. `deny` and `pin` overrides apply, global config first, then project.
+
+### Config
+
+```toml
+# ~/.agents/fleet/config.toml or <project>/.agents/fleet.toml
+classes = ["shader"]                 # project classes add to the built-in ones
+
+[routing]
+margin = 0.05
+maxAgeDays = 365
+
+[roles]                              # project agent roles -> classes (route/run accept roles)
+architecture-reviewer = "review"
+
+[routes."sprite.pixel"]
+pin = ["pixellab"]                   # resource, resource/model or resource/model@effort
+
+[deny]
+resources = ["replicate"]
+models = ["claude/claude-haiku-5-5"]
+
+[resources.antigravity]
+tier = "base"
+
+[resources.runware]
+models = ["seedream-5.5"]            # models an API resource is offered with
+```
+
+## Claude Code plugin
+
+The repo is a Claude Code plugin with one skill, `fleet` (`/fleet <args>`), which only calls
+the CLI. It is listed in the `khmil-local` marketplace of MySkills:
+
+```sh
+claude plugin marketplace add C:/Users/Khmil/MySkills
+claude plugin install fleet@khmil-local
+```
+
+## Tests
+
+```sh
+node --test
+```
+
+All tests are offline: Orca, login checks and HTTP are injected.
 
 License: MIT.

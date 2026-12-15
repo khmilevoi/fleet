@@ -11,6 +11,7 @@
     "node": ">=20"
   },
   "scripts": {
-    "test": "node --test"
+    "test": "node --test",
+    "scan": "node scripts/scan-secrets.js"
   }
 }

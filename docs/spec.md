@@ -1,6 +1,6 @@
 # fleet — v1 specification
 
-Status: draft, 2026-12-15.
+Status: v1 implemented, 2026-12-15 (see "Open questions" for what was verified).
 
 ## Goal
 
@@ -109,7 +109,38 @@ adapter → core. Removing an adapter leaves the core untouched.
 
 ## Open questions
 
-- Login-status command per agent CLI (claude, codex, agy) — to verify.
-- Whether Codex image generation works headless in an Orca worker, and where files land.
-- Whether Antigravity exposes image generation on the base tier.
-- Which public leaderboards to trust per class; how stale a score may be before it is ignored.
+Verified while implementing v1 (2026-12-15):
+
+- **Login status per agent CLI** — resolved. `claude auth status --json` (field `loggedIn`),
+  `codex login status` (exit 0 = logged in), `agy login --status` (exit 0 signed in, 1 not).
+  fleet keeps only yes/no/unknown, never the account details these print.
+- **Orca agent catalogue** — `orca agent installed --json` lists `claude`, `codex`,
+  `antigravity` and `opencode2` here; `opencode2` is not paid and is reported as ignored.
+  `orca agent models --agent <id> --json` gives ids, the default and efforts; Claude's list
+  includes bare aliases (`opus`, `sonnet`), which routing only uses if a benchmark maps to them.
+  `worker-start` accepts `--effort`, so a pinned `@effort` reaches the worker.
+- **API liveness** — one read-only call each, nothing generated: OpenAI `GET /v1/models`,
+  Runware `POST /v1` `accountManagement/getDetails`, Replicate `GET /v1/account`, PixelLab
+  `GET /v2/balance`, Retro Diffusion `GET /v2/inferences/credits` (`X-RD-Token`). All five
+  answered 200 on this machine.
+- **Public leaderboards** — v1 seed uses Terminal-Bench 4.1 (Vals, Snorkel) for
+  implement/debug, Arena WebDev for ui, Arena Text and the Artificial Analysis Intelligence
+  Index for plan/research/docs/review, Arena and Artificial Analysis image boards for
+  image.generate/image.edit (`data/RESEARCH.md`). SWE-bench Verified is saturated and left out.
+  Staleness: scores older than `routing.maxAgeDays` (default 365) are ignored.
+
+Still open:
+
+- Whether Codex image generation works headless in an Orca worker, and where files land. v1
+  takes the user's word that Codex draws on the subscription and scores it as `gpt-image-2`
+  (`resources.codex.scoreAs`); which image model Codex really uses is unverified. No probe run
+  exists yet.
+- Whether Antigravity exposes image generation on the base tier (not assumed; no capability).
+- No public leaderboard for `mechanical`, `sprite.pixel` or `sprite.animate`; those classes use
+  default preference order or config pins.
+- Which models Runware and Replicate should be offered with: none by default (unscored) until
+  configured in `resources.<id>.models`.
+- Leaderboards normalize differently (Elo vs. %); the ratio-to-leader normalization and the
+  0.05 margin are a first guess to revisit after real use.
+- Codex and Antigravity get the skill through MySkills `sync-skills.js`; not yet added to its
+  config.
