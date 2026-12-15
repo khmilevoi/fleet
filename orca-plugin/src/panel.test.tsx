@@ -3,6 +3,10 @@ import { assert, mockHost, mount, test } from 'orca/testing'
 import * as panel from './panel.tsx'
 import { SNAPSHOT } from './fixtures.ts'
 
+// The live panel waits out Orca's first liveness ping before loading; tests load at once.
+panel.startup.delayMs = 0
+panel.startup.nextTask = () => Promise.resolve()
+
 test('shows inventory without key values and switches views', async () => {
   const host = mockHost({ requests: { 'fleet.load': () => SNAPSHOT } })
   const view = await mount(panel, { host })
@@ -22,6 +26,27 @@ test('shows inventory without key values and switches views', async () => {
   await view.select({ label: 'fleet views' }, 'work')
   assert.deepEqual(view.rowsOf({ label: 'fleet run specs' }).length, 1)
   assert.deepEqual(view.refusals, [])
+  await view.unmount()
+})
+
+// Regression: building every tab (and every route table, and the defaults JSON) on the first
+// load kept the hidden, idle-priority guest busy long enough for Orca to suspend the panel.
+test('builds only the open tab and the open sections', async () => {
+  const host = mockHost({ requests: { 'fleet.load': () => SNAPSHOT } })
+  const view = await mount(panel, { host })
+  assert.equal(view.findAll({ type: 'Table' }).length, 2)
+  assert.equal(view.find({ label: 'Sources' }), null)
+
+  await view.select({ label: 'fleet views' }, 'routes')
+  assert.equal(view.findAll({ type: 'Collapsible' }).length, 2)
+  assert.equal(view.findAll({ type: 'Table' }).length, 0)
+  await view.toggle({ type: 'Collapsible' })
+  assert.ok(view.find({ label: /^Candidates for / }))
+
+  await view.select({ label: 'fleet views' }, 'config')
+  assert.equal(view.find({ label: 'Defaults' }), null)
+  await view.toggle({ type: 'Collapsible' })
+  assert.ok(view.find({ label: 'Defaults' }))
   await view.unmount()
 })
 
@@ -96,4 +121,27 @@ test('shows a load failure with a retry', async () => {
   const view = await mount(panel, { host })
   assert.ok(view.find({ text: /Could not load fleet/ }))
   await view.unmount()
+})
+
+// Regression: the first load waits out Orca's first liveness ping, so the guest answers it idle.
+test('waits before the first load', async () => {
+  let loads = 0
+  const host = mockHost({
+    requests: {
+      'fleet.load': () => {
+        loads += 1
+        return SNAPSHOT
+      }
+    }
+  })
+  const delayMs = panel.startup.delayMs
+  panel.startup.delayMs = 60_000
+  try {
+    const view = await mount(panel, { host })
+    assert.equal(loads, 0)
+    assert.ok(view.find({ type: 'Spinner' }))
+    await view.unmount()
+  } finally {
+    panel.startup.delayMs = delayMs
+  }
 })

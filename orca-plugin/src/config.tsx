@@ -27,6 +27,8 @@ export const checked = atom<{ text: string; result: ConfigCheck } | null>(null)
 export const saved = atom<ConfigSave | null>(null)
 export const configBusy = atom(false)
 export const configError = atom<string | null>(null)
+/** The defaults JSON is built only while its section is open (see panel.tsx). */
+export const defaultsOpen = atom(false)
 
 /** Sections a person usually adds; appended to the draft, then edited by hand. */
 export const SNIPPETS: Record<string, { label: string; text: string }> = {
@@ -197,8 +199,15 @@ export function ConfigPanel({ config, hasProject, reload }: { config: ConfigView
           </Callout>
         )
       ) : null}
-      <Collapsible title="Built-in defaults" description="Read-only; the files above layer on top">
-        <CodeView label="Defaults" code={JSON.stringify(defaults?.data ?? {}, null, 2)} language="json" maxHeight="lg" />
+      <Collapsible
+        title="Built-in defaults"
+        description="Read-only; the files above layer on top"
+        open={read(defaultsOpen)}
+        onChange={(open) => set(defaultsOpen, open)}
+      >
+        {read(defaultsOpen) ? (
+          <CodeView label="Defaults" code={JSON.stringify(defaults?.data ?? {}, null, 2)} language="json" maxHeight="lg" />
+        ) : null}
       </Collapsible>
     </Stack>
   )

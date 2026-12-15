@@ -6,13 +6,19 @@ import {
   Collapsible,
   EmptyState,
   KeyValue,
+  read,
   RelativeTime,
+  set,
   Stack,
   Table,
   Text,
+  atom,
   type TableRow
 } from 'orca'
 import type { BenchView, Inventory, PlanEntry, Route, Section, WorkView } from './protocol.ts'
+
+/** Route classes whose candidate tables are open; closed ones build no tables (see panel.tsx). */
+export const openRoutes = atom<string[]>([])
 
 export function SectionError({ section, what }: { section: Section<unknown>; what: string }) {
   if (!section.error) return null
@@ -66,7 +72,7 @@ export function InventoryView({ inventory }: { inventory: Inventory | null }) {
   return (
     <Stack gap="md">
       <Text muted size="xs">
-        Detected <RelativeTime at={Date.parse(inventory.detectedAt)} />{` · ${inventory.detectedAt}`}
+        Detected <RelativeTime at={Date.parse(inventory.detectedAt)} format="long" />{` · ${inventory.detectedAt}`}
       </Text>
       <Table
         label="Agents"
@@ -111,46 +117,55 @@ function percent(quality: number | null): string {
 
 export function RoutesView({ routes }: { routes: Route[] }) {
   if (!routes.length) return <EmptyState icon="branch" title="No routes" />
+  const open = read(openRoutes)
   return (
     <Stack gap="sm">
       {routes.map((route) => {
+        const key = route.role ? `${route.class}/${route.role}` : route.class
         const first = route.candidates[0]
         const title = route.role ? `${route.class} (role ${route.role})` : route.class
         const description = first ? `1. ${first.ref}${first.effort ? `@${first.effort}` : ''}` : 'no available candidate'
         return (
-          <Collapsible title={title} description={description}>
-            <Stack gap="sm">
-              <Table
-                label={`Candidates for ${route.class}`}
-                columns={[
-                  { key: 'rank', label: '#', width: 'xs', align: 'end' },
-                  { key: 'ref', label: 'Candidate' },
-                  { key: 'quality', label: 'Quality', width: 'xs', align: 'end', hideBelow: 'sm' },
-                  { key: 'why', label: 'Why here', hideBelow: 'md' }
-                ]}
-                rows={route.candidates.map((c, i) => ({
-                  key: `${c.ref}#${i}`,
-                  cells: {
-                    rank: i + 1,
-                    ref: `${c.ref}${c.effort ? `@${c.effort}` : ''}`,
-                    quality: percent(c.quality),
-                    why: c.notes.join('; ')
-                  }
-                }))}
-                emptyText="No available candidate"
-              />
-              {route.excluded.length ? (
+          <Collapsible
+            title={title}
+            description={description}
+            open={open.includes(key)}
+            onChange={(next) => set(openRoutes, next ? [...open, key] : open.filter((k) => k !== key))}
+          >
+            {open.includes(key) ? (
+              <Stack gap="sm">
                 <Table
-                  label={`Excluded from ${route.class}`}
+                  label={`Candidates for ${route.class}`}
                   columns={[
-                    { key: 'ref', label: 'Excluded' },
-                    { key: 'reason', label: 'Why' }
+                    { key: 'rank', label: '#', width: 'xs', align: 'end' },
+                    { key: 'ref', label: 'Candidate' },
+                    { key: 'quality', label: 'Quality', width: 'xs', align: 'end', hideBelow: 'sm' },
+                    { key: 'why', label: 'Why here', hideBelow: 'md' }
                   ]}
-                  rows={route.excluded.map((x, i) => ({ key: `${x.ref}#${i}`, cells: { ref: x.ref, reason: x.reason } }))}
+                  rows={route.candidates.map((c, i) => ({
+                    key: `${c.ref}#${i}`,
+                    cells: {
+                      rank: i + 1,
+                      ref: `${c.ref}${c.effort ? `@${c.effort}` : ''}`,
+                      quality: percent(c.quality),
+                      why: c.notes.join('; ')
+                    }
+                  }))}
+                  emptyText="No available candidate"
                 />
+                {route.excluded.length ? (
+                  <Table
+                    label={`Excluded from ${route.class}`}
+                    columns={[
+                      { key: 'ref', label: 'Excluded' },
+                      { key: 'reason', label: 'Why' }
+                    ]}
+                    rows={route.excluded.map((x, i) => ({ key: `${x.ref}#${i}`, cells: { ref: x.ref, reason: x.reason } }))}
+                  />
               ) : null}
               {route.staleScores ? <Text muted size="xs">{route.staleScores} stale score(s) ignored</Text> : null}
             </Stack>
+            ) : null}
           </Collapsible>
         )
       })}
@@ -259,7 +274,7 @@ export function WorkPanel({ work, hasProject }: { work: WorkView; hasProject: bo
         ]}
         rows={work.runs.map((r) => ({
           key: r.file,
-          cells: { created: { type: 'relative', at: Date.parse(r.created), format: 'short' }, name: r.name, cls: r.cls, route: r.route }
+          cells: { created: { type: 'relative', at: Date.parse(r.created), format: 'long' }, name: r.name, cls: r.cls, route: r.route }
         }))}
         emptyText={`No specs in ${work.runsDir}`}
         maxHeight="md"

@@ -3,7 +3,7 @@
   "manifestVersion": 2,
   "id": "fleet",
   "name": "fleet",
-  "version": "0.5.0",
+  "version": "0.5.1",
   "description": "See and manage fleet: agents and API keys, routes per task class, benchmarks, plans, runs and grill logs, and the fleet config.",
   "author": { "name": "khmilevoi" },
   "repository": "https://github.com/khmilevoi/fleet",

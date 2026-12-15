@@ -1,6 +1,6 @@
 # fleet — v1 specification
 
-Status: v1 implemented, 2026-12-15; subscription value (0.2.0) and grill mode (0.3.0) the same day; the Orca panel (0.4.0); leader-based normalization (0.5.0) (see "Open questions" for what was verified).
+Status: v1 implemented, 2026-12-15; subscription value (0.2.0) and grill mode (0.3.0) the same day; the Orca panel (0.4.0); leader-based normalization (0.5.0); panel freeze mitigation (0.5.1, `docs/orca-panel-freeze.md`) (see "Open questions" for what was verified).
 
 ## Goal
 

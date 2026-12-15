@@ -30,6 +30,33 @@ export const loadError = atom<string | null>(null)
 export const busy = atom<ActionId | null>(null)
 export const lastAction = atom<ActionResult | null>(null)
 export const tab = atom('tab', 'inventory', { persist: 'plugin' })
+// False until the header has drawn: the open tab's content is built one task later.
+export const contentReady = atom(false)
+
+// Startup is kept off Orca's first liveness check. Orca pings a panel's guest frame when it is
+// ready and every 10 s after, and suspends the panel if a ping goes unanswered for 5 s. On
+// Windows that guest runs at idle process priority and can stall for seconds by itself, so the
+// panel does nothing heavy until the first ping window has passed, and then does one step per
+// task: the request, the header, the open tab. Tests replace both with no-wait versions.
+export const startup = { delayMs: 6_000, nextTask }
+
+function nextTask(): Promise<void> {
+  return new Promise((resolve) => {
+    if (typeof requestIdleCallback === 'function') requestIdleCallback(() => resolve(), { timeout: 500 })
+    else setTimeout(resolve, 0)
+  })
+}
+
+function after(ms: number, signal: AbortSignal): Promise<boolean> {
+  return new Promise((resolve) => {
+    if (signal.aborted) return resolve(false)
+    const timer = setTimeout(() => resolve(!signal.aborted), ms)
+    signal.addEventListener('abort', () => {
+      clearTimeout(timer)
+      resolve(false)
+    })
+  })
+}
 
 const ACTION_BUTTONS: { id: ActionId; label: string; tooltip: string }[] = [
   { id: 'detect', label: 'Detect', tooltip: 'fleet detect: login checks and one read-only call per API key' },
@@ -46,7 +73,9 @@ function message(error: unknown): string {
 export async function reload(): Promise<void> {
   set(loading, true)
   try {
-    set(snapshot, await plugin.request('fleet.load', undefined, { timeoutMs: 90_000 }))
+    const next = await plugin.request('fleet.load', undefined, { timeoutMs: 90_000 })
+    await startup.nextTask()
+    set(snapshot, next)
     set(loadError, null)
   } catch (error) {
     set(loadError, message(error))
@@ -68,8 +97,16 @@ async function runAction(id: ActionId): Promise<void> {
   await reload()
 }
 
-export function setup(_ctx: PanelContext): void {
-  void reload()
+async function start(signal: AbortSignal): Promise<void> {
+  if (startup.delayMs > 0 && !(await after(startup.delayMs, signal))) return
+  await reload()
+  if (signal.aborted) return
+  await startup.nextTask()
+  set(contentReady, true)
+}
+
+export function setup(ctx: PanelContext): void {
+  void start(ctx.signal)
 }
 
 function Actions() {
@@ -125,12 +162,17 @@ export default function Panel() {
     )
   }
   const hasProject = data.project !== null
+  // Only the open tab's content is built. A components panel renders in a hidden guest frame
+  // that Chromium runs at idle process priority, so on a busy machine every millisecond of render
+  // work stretches many times over; Orca suspends a panel whose guest misses a 5 s ping window,
+  // and building all six tabs at once after the first load did that about half the time.
+  const active = read(tab)
   return (
     <Stack gap="md">
       <Row justify="between" align="center">
         <Heading>fleet</Heading>
         <Text muted size="xs">
-          {data.project ? data.project.name : 'no project'} · <RelativeTime at={data.loadedAt} format="short" />
+          {data.project ? data.project.name : 'no project'} · <RelativeTime at={data.loadedAt} format="long" />
         </Text>
       </Row>
       <Actions />
@@ -141,33 +183,36 @@ export default function Panel() {
         </Callout>
       ) : null}
       {data.projectNote ? <Text muted size="xs">{data.projectNote}</Text> : null}
-      <Tabs label="fleet views" value={read(tab)} onChange={(value) => set(tab, value)}>
+      {read(contentReady) ? null : <Spinner label="Loading view" />}
+      {read(contentReady) ? (
+      <Tabs label="fleet views" value={active} onChange={(value) => set(tab, value)}>
         <Tab value="inventory" label="Inventory" icon="bot">
-          <SectionError section={data.inventory} what="inventory" />
-          {data.inventory.error ? null : <InventoryView inventory={data.inventory.data} />}
+          {active === 'inventory' ? <SectionError section={data.inventory} what="inventory" /> : null}
+          {active === 'inventory' && !data.inventory.error ? <InventoryView inventory={data.inventory.data} /> : null}
         </Tab>
         <Tab value="routes" label="Routes" icon="branch">
-          <SectionError section={data.routes} what="route" />
-          {data.routes.data ? <RoutesView routes={data.routes.data} /> : null}
+          {active === 'routes' ? <SectionError section={data.routes} what="route" /> : null}
+          {active === 'routes' && data.routes.data ? <RoutesView routes={data.routes.data} /> : null}
         </Tab>
         <Tab value="bench" label="Benchmarks" icon="bar-chart-3">
-          <SectionError section={data.bench} what="bench show" />
-          {data.bench.data ? <BenchViewPanel bench={data.bench.data} /> : null}
+          {active === 'bench' ? <SectionError section={data.bench} what="bench show" /> : null}
+          {active === 'bench' && data.bench.data ? <BenchViewPanel bench={data.bench.data} /> : null}
         </Tab>
         <Tab value="plans" label="Plans" icon="gauge">
-          <SectionError section={data.plans} what="plans" />
-          {data.plans.data ? <PlansView plans={data.plans.data} /> : null}
+          {active === 'plans' ? <SectionError section={data.plans} what="plans" /> : null}
+          {active === 'plans' && data.plans.data ? <PlansView plans={data.plans.data} /> : null}
         </Tab>
         <Tab value="work" label="Work" icon="activity">
-          <SectionError section={data.work} what="work" />
-          {data.work.data ? <WorkPanel work={data.work.data} hasProject={hasProject} /> : null}
+          {active === 'work' ? <SectionError section={data.work} what="work" /> : null}
+          {active === 'work' && data.work.data ? <WorkPanel work={data.work.data} hasProject={hasProject} /> : null}
         </Tab>
         <Tab value="config" label="Config" icon="settings">
-          <SectionError section={data.config} what="config" />
-          {data.config.data ? <ConfigPanel config={data.config.data} hasProject={hasProject} reload={reload} /> : null}
-          {!data.config.data && !data.config.error ? <EmptyState title="No config view" /> : null}
+          {active === 'config' ? <SectionError section={data.config} what="config" /> : null}
+          {active === 'config' && data.config.data ? <ConfigPanel config={data.config.data} hasProject={hasProject} reload={reload} /> : null}
+          {active === 'config' && !data.config.data && !data.config.error ? <EmptyState title="No config view" /> : null}
         </Tab>
       </Tabs>
+      ) : null}
     </Stack>
   )
 }

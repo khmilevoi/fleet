@@ -141,7 +141,8 @@ have the same version; Node 20+ must be on PATH. It shows:
 
 Buttons run `detect`, `detect --offline`, `route`, `bench validate` and `plans validate`.
 Nothing in the panel starts workers or spends limits: no `run`, `grill` or `exec`.
-Updates: `orca plugin update --all`. Plugin tests: `orca plugin test .` and
+If the panel shows "stopped responding and was suspended", the cause is in Orca; see
+`docs/orca-panel-freeze.md`. Updates: `orca plugin update --all`. Plugin tests: `orca plugin test .` and
 `orca plugin check .` from the repository root.
 
 The Claude Code plugin has one skill, `fleet` (`/fleet <args>` in Claude Code), which only calls the CLI.
