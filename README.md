@@ -35,6 +35,10 @@ node bin/fleet.js exec --with pixellab -- node scripts/make-sprite.js
 | `route [--class <class\|role>] [--json]` | Ranked candidates per class with the reason for each place, and the excluded resources with why. |
 | `run --class <c> --title <t> --prompt-file <f> [--project <dir>] [--out <dir>] [--dry-run]` | Starts one nested Orca worker (`orca orchestration worker-start --worktree current --keep-open`) on the first candidate. API candidates run on the `run.apiDriver` agent, told to use `fleet exec`. Exit code 3 outside Orca; never retries. |
 | `grill --input <file> [--class <c>] [--rounds N] [--panel <refs>] [--author <ref>] [--dry-run] [--yes]` | Multi-vendor review loop: reviewers from vendors other than the author's critique, the author revises, until no blocker/major finding, a repeat, an unchanged version or the round ceiling (default 3). Shows the budget; starts only with `--yes`, as one nested coordinator worker. Log in `<project>/.agents/fleet/grill/<slug>/`. Exit 3 outside Orca. |
+| `inventory [--json]` | The last detect result, without detecting again. |
+| `bench show [--json]` | Benchmark sources, dates, coverage per class, stale scores. |
+| `config [show] [--json]` | Defaults and each config file (path, text, parsed data, errors). `config validate --file <f>` checks a file; `config write --scope <global\|project> --from <f>` validates, keeps `<file>.bak`, then writes. |
+| `work [--json]` | `fleet run` specs in `runs/` and the project's grill logs. |
 | `exec --with <res>[,<res>] -- <cmd...>` | Runs the command with only those resources' keys in its environment; every other known key is stripped. |
 
 Files live in `FLEET_HOME` (default `~/.agents/fleet`): `config.toml`, `secrets.env`,

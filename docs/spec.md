@@ -68,6 +68,11 @@ Example defaults: `image.generate` → codex (subscription) → openai → runwa
 | `fleet exec --with <res>[,<res>] -- <cmd...>` | Runs a command with the named resources' secrets injected into its environment only. |
 | `fleet plans [--model <id>]` | Subscription value table; `plans refresh` / `plans validate`. See [Subscription value](#subscription-value). |
 | `fleet grill --input <file> …` | Multi-vendor review loop through nested Orca workers. See [Grill mode](#grill-mode). |
+| `fleet inventory [--json]` | The stored `inventory.json` (null when none), without detecting again. |
+| `fleet bench show [--json]` | Active benchmarks file: each source with date and score/stale counts, coverage per class (models, scores, stale, sources), classes with no scores. |
+| `fleet config [show] [--json]` | The defaults and each config file (path, exists, text, parsed data, errors, warnings). Runs before the config is loaded, so a file that does not parse is shown, not fatal. |
+| `fleet config validate --file <f>` / `config write --scope <global\|project> --from <f>` | Parse with fleet's TOML reader and check the shape of `routing`, `roles`, `routes.<c>.pin/deny`, `deny`, `resources.<id>.tier/models`, `grill`, `classes` (errors reject; unknown names warn). `write` validates, copies the old file to `<file>.bak`, then writes with LF. |
+| `fleet work [--json]` | `fleet run` specs in `runs/` (name, time, class, route from the spec's first line) and grill logs under `<project>/.agents/fleet/grill/` (phase, round, stop reason). |
 
 ## Files
 

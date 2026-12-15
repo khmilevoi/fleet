@@ -8,13 +8,22 @@ const { runTask } = require('./run')
 const { formatPlans, loadPlans, PLANS_SEED, refreshPlans, validatePlans } = require('./plans')
 const { execWithSecrets } = require('./exec')
 const { formatPlan, planGrill, startGrill, stepGrill } = require('./grill')
+const { describeLayers, layerFile, validateConfigText, writeConfigLayer } = require('./configfile')
+const { describeBench, describeWork } = require('./views')
 
 const USAGE = `fleet — route work to the best available AI subscription or API
 
 Usage:
   fleet detect [--offline] [--json]
+  fleet inventory [--json]                the last detect result, without detecting again
   fleet bench refresh [--from <file>]     validate a benchmarks file and make it active
   fleet bench validate [--file <file>]
+  fleet bench show [--json]               sources, dates, coverage per class, stale scores
+  fleet config [show] [--project <dir>] [--json]   defaults and each config file
+  fleet config validate --file <file> [--json]     parse and check a config file
+  fleet config write --scope <global|project> --from <file> [--project <dir>] [--json]
+                                          validate, keep <file>.bak, then write
+  fleet work [--project <dir>] [--json]   fleet run specs and the project's grill logs
   fleet route [--class <class|role>] [--project <dir>] [--json]
   fleet plans [--model <id>] [--json]     subscription value per plan and model
   fleet plans refresh [--from <file>]     validate a plans file and make it active
@@ -83,7 +92,20 @@ async function main(argv = process.argv.slice(2), deps = {}) {
   const home = fleetHome(env)
   const projectDir = options.project ? path.resolve(options.project) : (deps.cwd ?? process.cwd())
   try {
+    // Before loadConfig, so a config file that does not parse can still be shown and fixed.
+    if (command === 'config') return configCommand({ positional, options, home, projectDir, out, err })
     const config = loadConfig({ home, projectDir })
+    if (command === 'inventory') {
+      const inventory = readInventory(home)
+      if (options.json) out(JSON.stringify(inventory, null, 2))
+      else out(inventory ? formatInventory(inventory) : 'No inventory.json yet: run `fleet detect` first.')
+      return 0
+    }
+    if (command === 'work') {
+      const work = describeWork({ home, projectDir })
+      out(options.json ? JSON.stringify(work, null, 2) : formatWork(work))
+      return 0
+    }
     if (command === 'detect') {
       const inventory = await detect({
         config,
@@ -177,7 +199,12 @@ function benchCommand({ positional, options, config, home, out, err }) {
     const bench = JSON.parse(require('node:fs').readFileSync(file, 'utf8'))
     return reportBench({ bench, ...validateBenchmarks(bench, config.classes) }, out, err, `${file} is valid`)
   }
-  err('Usage: fleet bench refresh [--from <file>] | fleet bench validate [--file <file>]')
+  if (sub === 'show') {
+    const view = describeBench({ home, classes: config.classes, maxAgeDays: config.routing.maxAgeDays })
+    out(options.json ? JSON.stringify(view, null, 2) : formatBench(view))
+    return 0
+  }
+  err('Usage: fleet bench refresh [--from <file>] | fleet bench validate [--file <file>] | fleet bench show [--json]')
   return 2
 }
 
@@ -255,6 +282,65 @@ function plansCommand({ positional, options, config, home, out, err, now }) {
     out(formatPlans(plans, { model: options.model, now, maxAgeDays: config.routing.maxAgeDays }))
   }
   return 0
+}
+
+function configCommand({ positional, options, home, projectDir, out, err }) {
+  const sub = positional[1] ?? 'show'
+  const fs = require('node:fs')
+  if (sub === 'show') {
+    const view = describeLayers({ home, projectDir })
+    out(options.json ? JSON.stringify(view, null, 2) : formatLayers(view))
+    return 0
+  }
+  if (sub === 'validate' || sub === 'write') {
+    const source = sub === 'validate' ? options.file : options.from
+    if (!source) throw new Error(`fleet config ${sub} needs --${sub === 'validate' ? 'file' : 'from'} <file>`)
+    const text = fs.readFileSync(path.resolve(source), 'utf8')
+    const report = sub === 'validate'
+      ? { ...validateConfigText(text, source), file: path.resolve(source), written: false }
+      : writeConfigLayer({ file: layerFile({ scope: options.scope, home, projectDir }), text })
+    const ok = report.errors.length === 0
+    if (options.json) {
+      out(JSON.stringify({ ok, file: report.file, written: report.written, backup: report.backup ?? null, errors: report.errors, warnings: report.warnings }, null, 2))
+    } else {
+      for (const warning of report.warnings) err(`warning: ${warning}`)
+      for (const error of report.errors) err(`error: ${error}`)
+      if (ok) out(report.written ? `Wrote ${report.file}${report.backup ? ` (previous kept as ${report.backup})` : ''}` : `${report.file} is valid`)
+    }
+    return ok ? 0 : 1
+  }
+  err('Usage: fleet config [show] | fleet config validate --file <f> | fleet config write --scope <global|project> --from <f>')
+  return 2
+}
+
+function formatLayers(view) {
+  const lines = []
+  for (const layer of view.layers) {
+    if (layer.name === 'defaults') {
+      lines.push('defaults: built in')
+      continue
+    }
+    lines.push(`${layer.name}: ${layer.file}${layer.exists ? '' : ' (none)'}`)
+    for (const error of layer.errors ?? []) lines.push(`  error: ${error}`)
+    for (const warning of layer.warnings ?? []) lines.push(`  warning: ${warning}`)
+  }
+  return lines.join('\n')
+}
+
+function formatBench(view) {
+  const lines = [`Benchmarks: ${view.file}${view.seed ? ' (shipped seed)' : ''}; scores older than ${view.maxAgeDays} days are stale`]
+  for (const s of view.sources) lines.push(`  ${s.id} ${s.fetched} — ${s.scores} scores${s.stale ? `, ${s.stale} stale` : ''}; ${s.classes.join(', ')}`)
+  for (const [cls, c] of Object.entries(view.coverage)) lines.push(`  ${cls}: ${c.models} models, ${c.scores} scores${c.stale ? `, ${c.stale} stale` : ''}`)
+  if (view.uncovered.length) lines.push(`No scores: ${view.uncovered.join(', ')}`)
+  return lines.join('\n')
+}
+
+function formatWork(work) {
+  const lines = [`Runs (${work.runsDir}): ${work.runs.length}`]
+  for (const r of work.runs) lines.push(`  ${r.created} ${r.name}${r.cls ? ` — ${r.cls} on ${r.route}` : ''}`)
+  lines.push(`Grill logs (${work.grillDir ?? 'no project'}): ${work.grills.length}`)
+  for (const g of work.grills) lines.push(`  ${g.slug} — ${g.error ?? `${g.phase}, round ${g.round}/${g.rounds}${g.stopReason ? `, stopped: ${g.stopReason}` : ''}`}`)
+  return lines.join('\n')
 }
 
 function reportBench(report, out, err, okMessage) {
