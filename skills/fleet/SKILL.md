@@ -11,8 +11,9 @@ allowed-tools: Bash(node "${CLAUDE_PLUGIN_ROOT}/bin/fleet.js" *)
 rank models, pick a provider or read API keys yourself.
 
 The CLI is `node "${CLAUDE_PLUGIN_ROOT}/bin/fleet.js"` in Claude Code. Where that variable is not
-substituted (Codex, Antigravity), use `fleet` on PATH (`npm link` inside the fleet checkout) —
-below, `fleet` stands for whichever applies.
+substituted (Codex, Antigravity), the CLI is `bin/fleet.js` two folders above this `SKILL.md`
+(the plugin root): run `node "<plugin root>/bin/fleet.js"`. Below, `fleet` stands for whichever
+applies.
 
 If the user typed `/fleet <args>`, run `fleet $ARGUMENTS` and show the output. With no arguments,
 run `fleet route` and summarise the first candidate per class.

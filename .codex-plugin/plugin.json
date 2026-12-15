@@ -1,0 +1,29 @@
+{
+  "name": "fleet",
+  "version": "0.1.1",
+  "description": "Use every AI subscription and API key from one place: detect agents and keys, route task classes by public benchmarks, start nested Orca workers, inject only the needed key.",
+  "author": {
+    "name": "Khmil",
+    "url": "https://github.com/khmilevoi"
+  },
+  "homepage": "https://github.com/khmilevoi/fleet#readme",
+  "repository": "https://github.com/khmilevoi/fleet",
+  "license": "MIT",
+  "keywords": ["routing", "orca", "subscriptions", "api-keys", "benchmarks"],
+  "skills": "./skills/",
+  "interface": {
+    "displayName": "Fleet",
+    "shortDescription": "Route work to the best available subscription or API",
+    "longDescription": "Detects which AI agents and API keys this machine can use, ranks them per task class from public benchmarks, and starts the work as a nested Orca worker or a key-injected command.",
+    "developerName": "Khmil",
+    "category": "Developer Tools",
+    "capabilities": ["Routing", "Orchestration", "Secrets injection"],
+    "websiteURL": "https://github.com/khmilevoi/fleet",
+    "defaultPrompt": [
+      "Which model should implement this task?",
+      "Detect the agents and API keys this machine can use.",
+      "Run this task on the best available agent."
+    ],
+    "brandColor": "#0F766E"
+  }
+}

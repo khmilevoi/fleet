@@ -75,15 +75,34 @@ tier = "base"
 models = ["seedream-5.5"]            # models an API resource is offered with
 ```
 
-## Claude Code plugin
+## Install the plugin
 
-The repo is a Claude Code plugin with one skill, `fleet` (`/fleet <args>`), which only calls
-the CLI. It is listed in the `khmil-local` marketplace of MySkills:
+The repository is its own plugin marketplace (`fleet`) for Claude Code and Codex. Install from
+GitHub, not from a local checkout:
+
+### Claude Code
 
 ```sh
-claude plugin marketplace add C:/Users/Khmil/MySkills
-claude plugin install fleet@khmil-local
+claude plugin marketplace add khmilevoi/fleet
+claude plugin install fleet@fleet
 ```
+
+### Codex
+
+```sh
+codex plugin marketplace add khmilevoi/fleet --ref main
+codex plugin add fleet@fleet
+```
+
+Start a new Codex thread afterwards so it discovers the skill.
+
+### Antigravity
+
+`agy plugin install` takes a directory: install from a clone of this repository, or import the
+Claude Code install with `agy plugin import claude`.
+
+The plugin has one skill, `fleet` (`/fleet <args>` in Claude Code), which only calls the CLI.
+Updates: `claude plugin marketplace update fleet`, `codex plugin marketplace upgrade fleet`.
 
 ## Tests
 
