@@ -1,6 +1,6 @@
 {
   "name": "fleet",
-  "version": "0.3.0",
+  "version": "0.4.0",
   "private": true,
   "description": "Route work to the best available AI subscription or API key, from public benchmarks",
   "license": "MIT",
@@ -11,7 +11,7 @@
     "node": ">=20"
   },
   "scripts": {
-    "test": "node --test",
+    "test": "node --test \"tests/*.test.js\"",
     "scan": "node scripts/scan-secrets.js"
   }
 }

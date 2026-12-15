@@ -1,0 +1,31 @@
+{
+  "$schema": "https://onorca.dev/schemas/orca-plugin.json",
+  "manifestVersion": 2,
+  "id": "fleet",
+  "name": "fleet",
+  "version": "0.4.0",
+  "description": "See and manage fleet: agents and API keys, routes per task class, benchmarks, plans, runs and grill logs, and the fleet config.",
+  "author": { "name": "khmilevoi" },
+  "repository": "https://github.com/khmilevoi/fleet",
+  "license": "MIT",
+  "engines": {
+    "orca": ">=1.4.248"
+  },
+  "execution": "trusted-worker",
+  "pluginApi": 1,
+  "main": "orca-plugin/src/worker.ts",
+  "contributes": {
+    "panels": [
+      {
+        "id": "fleet",
+        "title": "fleet",
+        "icon": "layers",
+        "entry": "orca-plugin/src/panel.tsx",
+        "ui": "components"
+      }
+    ]
+  },
+  "capabilities": [
+    { "kind": "workspace:read" }
+  ]
+}

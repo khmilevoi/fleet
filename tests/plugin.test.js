@@ -39,3 +39,18 @@ test('the repo is its own marketplace for Claude Code and Codex', () => {
   assert.ok(readme.includes('claude plugin marketplace add khmilevoi/fleet'))
   assert.ok(readme.includes('codex plugin marketplace add khmilevoi/fleet --ref main'))
 })
+
+test('the Orca plugin manifest moves with the fleet version and runs the bundled CLI', () => {
+  const pkg = JSON.parse(read('package.json'))
+  const orca = JSON.parse(read('orca-plugin.json'))
+  assert.equal(orca.id, 'fleet')
+  assert.equal(orca.version, pkg.version)
+  assert.equal(orca.main, 'orca-plugin/src/worker.ts')
+  assert.deepEqual(orca.contributes.panels.map((p) => p.entry), ['orca-plugin/src/panel.tsx'])
+  assert.deepEqual(orca.capabilities, [{ kind: 'workspace:read' }])
+  const runner = read('orca-plugin/src/fleet.ts')
+  assert.ok(runner.includes("'../../bin/fleet.js'"))
+  for (const forbidden of ['run:', 'grill:', 'exec:', 'secrets.env']) assert.ok(!runner.includes(forbidden), forbidden)
+  const readme = read('README.md')
+  assert.ok(readme.includes('orca plugin install khmilevoi/fleet'))
+})

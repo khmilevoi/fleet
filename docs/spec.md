@@ -1,6 +1,6 @@
 # fleet — v1 specification
 
-Status: v1 implemented, 2026-12-15; subscription value (0.2.0) and grill mode (0.3.0) the same day (see "Open questions" for what was verified).
+Status: v1 implemented, 2026-12-15; subscription value (0.2.0) and grill mode (0.3.0) the same day; the Orca panel (0.4.0) (see "Open questions" for what was verified).
 
 ## Goal
 
@@ -112,6 +112,12 @@ never copied into project `.env` files.
   `fleet` skill and `/fleet` commands.
 - Codex, Antigravity: the same skill, delivered by MySkills `sync-skills.js`.
 - Agents only call the CLI; no routing logic lives in skill text.
+- Orca: `orca-plugin.json` at the repository root (Orca installs plugins from a repository root,
+  not a subfolder), code in `orca-plugin/`: a sidebar panel and a worker that calls the bundled
+  `bin/fleet.js` with `--json`. Read-only views plus `detect`, `route`, `bench validate`,
+  `plans validate` and config editing through `fleet config write`; never `run`, `grill` or
+  `exec`, and it never reads `secrets.env`. Its version is fleet's version; releases are tagged
+  `vX.Y.Z`.
 
 ## Adapters
 

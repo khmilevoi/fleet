@@ -114,13 +114,44 @@ Start a new Codex thread afterwards so it discovers the skill.
 `agy plugin install` takes a directory: install from a clone of this repository, or import the
 Claude Code install with `agy plugin import claude`.
 
-The plugin has one skill, `fleet` (`/fleet <args>` in Claude Code), which only calls the CLI.
+### Orca panel
+
+```sh
+orca plugin install khmilevoi/fleet
+```
+
+Orca installs the newest `vX.Y.Z` tag and asks once for approval: the plugin runs a worker
+(Node, with your account's access to this machine) and reads your workspaces
+(`workspace:read`) to find the focused project. Re-run the command with the `--approve
+<fingerprint>` it prints. Then open the **fleet** panel in the right sidebar.
+
+The panel calls the `bin/fleet.js` of its own install with `--json`, so panel and CLI always
+have the same version; Node 20+ must be on PATH. It shows:
+
+- **Inventory** — agents (installed, login, models, default) and APIs (key present/missing,
+  liveness). Never a key value; the plugin never reads `secrets.env`.
+- **Routes** — candidates per class with the reason for each place, and the excluded ones.
+- **Benchmarks** — sources with dates, coverage per class, stale scores. **Plans** — the
+  `fleet plans` table.
+- **Work** — `fleet run` specs in `runs/` and the focused project's grill logs.
+- **Config** — defaults, global `config.toml` and the project's `.agents/fleet.toml`. Edit
+  either file (with snippets for pin, deny, tier, margin, roles): **Check** parses it with
+  fleet's TOML reader and shows the diff; **Save** runs `fleet config write`, which validates
+  again and keeps `<file>.bak`.
+
+Buttons run `detect`, `detect --offline`, `route`, `bench validate` and `plans validate`.
+Nothing in the panel starts workers or spends limits: no `run`, `grill` or `exec`.
+Updates: `orca plugin update --all`. Plugin tests: `orca plugin test .` and
+`orca plugin check .` from the repository root.
+
+The Claude Code plugin has one skill, `fleet` (`/fleet <args>` in Claude Code), which only calls the CLI.
 Updates: `claude plugin marketplace update fleet`, `codex plugin marketplace upgrade fleet`.
 
 ## Tests
 
 ```sh
-node --test
+npm test                 # the CLI
+orca plugin test .       # the Orca panel and worker, and the CLI tests
 ```
 
 All tests are offline: Orca, login checks and HTTP are injected.
