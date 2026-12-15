@@ -1,6 +1,6 @@
 {
   "name": "fleet",
-  "version": "0.4.0",
+  "version": "0.5.0",
   "private": true,
   "description": "Route work to the best available AI subscription or API key, from public benchmarks",
   "license": "MIT",

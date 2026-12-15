@@ -1,6 +1,6 @@
 # fleet — v1 specification
 
-Status: v1 implemented, 2026-12-15; subscription value (0.2.0) and grill mode (0.3.0) the same day; the Orca panel (0.4.0) (see "Open questions" for what was verified).
+Status: v1 implemented, 2026-12-15; subscription value (0.2.0) and grill mode (0.3.0) the same day; the Orca panel (0.4.0); leader-based normalization (0.5.0) (see "Open questions" for what was verified).
 
 ## Goal
 
@@ -48,7 +48,9 @@ Projects may add classes in their own config.
 ## Routing rule
 
 1. Keep candidates that have the capability and are available (detected, logged in / key present).
-2. Rank by benchmark score for the class.
+2. Rank by benchmark score for the class: each score is a ratio to its leaderboard's leader
+   (`sources[].leader`, the board's real top row read on the page; else the best recorded score;
+   inverted for `lowerIsBetter`), averaged over the class's sources.
 3. Among candidates within a quality margin of the best, prefer `subscription` over `pay-per-call`;
    among those subscriptions, prefer the higher [subscription value](#subscription-value) for the
    user's plan and the model, where measured.
@@ -62,7 +64,7 @@ Example defaults: `image.generate` → codex (subscription) → openai → runwa
 | Command | Does |
 | --- | --- |
 | `fleet detect` | Builds `inventory.json`: agents from `orca agent installed` + `orca agent models --agent <id>`, login check per agent, key presence + a cheap liveness call per API. Reports new or vanished models. Capabilities that cannot be read from a model list (Codex image generation, Antigravity images) are confirmed by a probe run, not assumed. |
-| `fleet bench refresh` | A research agent gathers current public leaderboards per class, writes `benchmarks.json` (score, source URL, date). Uses `aliases` to map leaderboard names to Orca model ids; unmapped names are listed for the user. |
+| `fleet bench refresh` | A research agent gathers current public leaderboards per class, writes `benchmarks.json` (score, source URL, date, and per source the `leader` `{ name, score }` — the board's top row). Uses `aliases` to map leaderboard names to Orca model ids; unmapped names are listed for the user. Validation warns on a source without `leader` and fails when a recorded score beats its leader. |
 | `fleet route [--class <c>]` | Prints the resolved route(s) and why each candidate is where it is. |
 | `fleet run --class <c> --title <t> --prompt-file <f> [--project <dir>]` | Resolves the route and starts a nested Orca worker of the current chat on the first candidate (generalised `orca_worker_session.py`). Image classes on an agent run as a worker told to save output to a given path. |
 | `fleet exec --with <res>[,<res>] -- <cmd...>` | Runs a command with the named resources' secrets injected into its environment only. |
@@ -280,8 +282,11 @@ Verified while implementing v1 (2026-12-15):
   answered 200 on this machine.
 - **Public leaderboards** — v1 seed uses Terminal-Bench 4.1 (Vals, Snorkel) for
   implement/debug, Arena WebDev for ui, Arena Text and the Artificial Analysis Intelligence
-  Index for plan/research/docs/review, Arena and Artificial Analysis image boards for
-  image.generate/image.edit (`data/RESEARCH.md`). SWE-bench Verified is saturated and left out.
+  Index for plan/research/docs/review, Arena Creative Writing for docs, Arena Search for
+  research, Arena and Artificial Analysis image boards for image.generate/image.edit
+  (`data/RESEARCH.md`). SWE-bench Verified is saturated and BrowseComp aggregators are
+  self-reported; both left out. Every source records its board's leader, so a partial read of a
+  board does not inflate the models it did record.
   Staleness: scores older than `routing.maxAgeDays` (default 365) are ignored.
 
 Still open:

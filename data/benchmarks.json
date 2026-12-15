@@ -1,7 +1,7 @@
 {
   "version": 1,
   "updated": "2026-12-15",
-  "note": "Seed from public leaderboards read 2026-12-15. A score without a date takes its source's fetched date. See data/RESEARCH.md.",
+  "note": "Seed from public leaderboards read 2026-12-15 (cross-checked against an independent run the same day). A score without a date takes its source's fetched date; leader is each board's real top row and the normalization reference. See data/RESEARCH.md.",
   "sources": [
     {
       "id": "vals-terminal-bench-4.1",
@@ -12,7 +12,11 @@
       "classes": [
         "implement",
         "debug"
-      ]
+      ],
+      "leader": {
+        "name": "GPT-6.3 Astra",
+        "score": 71.72
+      }
     },
     {
       "id": "snorkel-terminal-bench-4.1",
@@ -23,7 +27,11 @@
       "classes": [
         "implement",
         "debug"
-      ]
+      ],
+      "leader": {
+        "name": "Copilot Fusion (GitHub Copilot, effort max)",
+        "score": 71.2
+      }
     },
     {
       "id": "arena-webdev",
@@ -33,7 +41,11 @@
       "fetched": "2026-12-15",
       "classes": [
         "ui"
-      ]
+      ],
+      "leader": {
+        "name": "GPT-6.3 Astra (Max)",
+        "score": 1951
+      }
     },
     {
       "id": "arena-text",
@@ -46,7 +58,39 @@
         "research",
         "docs",
         "review"
-      ]
+      ],
+      "leader": {
+        "name": "Gemini 4 Carbon (High)",
+        "score": 1527
+      }
+    },
+    {
+      "id": "arena-creative-writing",
+      "name": "Arena Text: Creative Writing",
+      "url": "https://arena.ai/leaderboard/text/creative-writing",
+      "metric": "Elo",
+      "fetched": "2026-12-15",
+      "classes": [
+        "docs"
+      ],
+      "leader": {
+        "name": "Claude Fable 5.2 (Max)",
+        "score": 1525
+      }
+    },
+    {
+      "id": "arena-search",
+      "name": "Arena Search",
+      "url": "https://arena.ai/leaderboard/search",
+      "metric": "Elo",
+      "fetched": "2026-12-15",
+      "classes": [
+        "research"
+      ],
+      "leader": {
+        "name": "Amazon-Web-Search-Agent",
+        "score": 1266
+      }
     },
     {
       "id": "aa-intelligence-index",
@@ -59,7 +103,11 @@
         "research",
         "docs",
         "review"
-      ]
+      ],
+      "leader": {
+        "name": "Claude Fable 5.2 Max, Default Fallback",
+        "score": 65
+      }
     },
     {
       "id": "arena-text-to-image",
@@ -69,7 +117,11 @@
       "fetched": "2026-12-15",
       "classes": [
         "image.generate"
-      ]
+      ],
+      "leader": {
+        "name": "GPT-Image-2.5 Sunburst",
+        "score": 1429
+      }
     },
     {
       "id": "aa-text-to-image",
@@ -79,7 +131,11 @@
       "fetched": "2026-12-15",
       "classes": [
         "image.generate"
-      ]
+      ],
+      "leader": {
+        "name": "GPT Image 2.6 Sunburst (max)",
+        "score": 1264
+      }
     },
     {
       "id": "arena-image-edit",
@@ -89,7 +145,11 @@
       "fetched": "2026-12-15",
       "classes": [
         "image.edit"
-      ]
+      ],
+      "leader": {
+        "name": "GPT-Image-2.5 Sunburst",
+        "score": 1518
+      }
     },
     {
       "id": "aa-image-editing",
@@ -99,7 +159,11 @@
       "fetched": "2026-12-15",
       "classes": [
         "image.edit"
-      ]
+      ],
+      "leader": {
+        "name": "MAI-Image-2.7",
+        "score": 1218
+      }
     }
   ],
   "aliases": {
@@ -153,7 +217,18 @@
     "Recraft V4.1 Utility": "recraft-v4.1-utility",
     "Ideogram 4.0 (Quality)": "ideogram-4.0-quality",
     "Ideogram 4.6 (High)": "ideogram-4.6-high",
-    "FLUX.2 [dev]": "flux.2-dev"
+    "FLUX.2 [dev]": "flux.2-dev",
+    "Gemini 4 Carbon (High)": "gemini-4-carbon",
+    "Gemini 4 Argon (High)": "gemini-4-argon",
+    "Gemini 4 Neon (xHigh)": "gemini-4-neon",
+    "Gemini 4 Hydrogen (xHigh)": "gemini-4-hydrogen",
+    "Claude Opus 5 (High)": "claude-opus-5",
+    "Claude Fable 5.1 (High)": "claude-fable-5-1",
+    "Claude Fable 5 (High)": "claude-fable-5",
+    "Claude Opus 5.5 (Medium)": "claude-opus-5-5",
+    "GPT-6 Astra (Max)": "gpt-6-astra",
+    "GPT-6.1 Sol (Max)": "gpt-6.1-sol",
+    "MAI-Image-2.7": "mai-image-2.7"
   },
   "scores": [
     {
@@ -320,6 +395,11 @@
     },
     {
       "source": "arena-text",
+      "name": "Gemini 4 Carbon (High)",
+      "score": 1527
+    },
+    {
+      "source": "arena-text",
       "name": "Claude Opus 5.5 (High)",
       "score": 1507,
       "date": "2026-11-22"
@@ -329,6 +409,66 @@
       "name": "Claude Fable 5.2 (Max)",
       "score": 1502,
       "date": "2026-11-22"
+    },
+    {
+      "source": "arena-creative-writing",
+      "name": "Claude Fable 5.2 (Max)",
+      "score": 1525
+    },
+    {
+      "source": "arena-creative-writing",
+      "name": "Gemini 4 Argon (High)",
+      "score": 1521
+    },
+    {
+      "source": "arena-creative-writing",
+      "name": "Claude Opus 5.5 (High)",
+      "score": 1518
+    },
+    {
+      "source": "arena-creative-writing",
+      "name": "Gemini 4 Carbon (High)",
+      "score": 1518
+    },
+    {
+      "source": "arena-creative-writing",
+      "name": "Gemini 4 Neon (xHigh)",
+      "score": 1504
+    },
+    {
+      "source": "arena-creative-writing",
+      "name": "Gemini 4 Hydrogen (xHigh)",
+      "score": 1492
+    },
+    {
+      "source": "arena-search",
+      "name": "Claude Opus 5 (High)",
+      "score": 1238
+    },
+    {
+      "source": "arena-search",
+      "name": "Claude Fable 5.1 (High)",
+      "score": 1237
+    },
+    {
+      "source": "arena-search",
+      "name": "GPT-6 Astra (Max)",
+      "score": 1231
+    },
+    {
+      "source": "arena-search",
+      "name": "GPT-6.1 Sol (Max)",
+      "score": 1230
+    },
+    {
+      "source": "arena-search",
+      "name": "Claude Fable 5 (High)",
+      "score": 1228
+    },
+    {
+      "source": "arena-search",
+      "name": "Claude Opus 5.5 (Medium)",
+      "score": 1214
     },
     {
       "source": "aa-intelligence-index",
@@ -458,9 +598,19 @@
     },
     {
       "source": "arena-image-edit",
+      "name": "GPT-Image-2 (Medium)",
+      "score": 1461
+    },
+    {
+      "source": "arena-image-edit",
       "name": "Seedream 5.5",
       "score": 1417,
       "date": "2026-12-08"
+    },
+    {
+      "source": "aa-image-editing",
+      "name": "MAI-Image-2.7",
+      "score": 1218
     },
     {
       "source": "aa-image-editing",
@@ -476,6 +626,11 @@
       "source": "aa-image-editing",
       "name": "Seedream 5.5",
       "score": 1158
+    },
+    {
+      "source": "aa-image-editing",
+      "name": "GPT Image 2 (high)",
+      "score": 1145
     },
     {
       "source": "aa-image-editing",

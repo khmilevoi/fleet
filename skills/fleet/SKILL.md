@@ -59,7 +59,7 @@ Resources: `claude`, `codex`, `antigravity` (agents via Orca), `openai`, `runwar
 When asked to refresh benchmark scores: read current public leaderboards per class (sources in
 the fleet repo's `data/RESEARCH.md`), record only numbers you read on a page, each with its
 source URL and date — leave gaps empty, never estimate. Write a file in the `data/benchmarks.json`
-format (`sources`, `aliases`, `scores`), then run `fleet bench refresh --from <file>` and add the
+format (`sources` with each board's top row as `leader: { name, score }`, `aliases`, `scores`), then run `fleet bench refresh --from <file>` and add the
 unmapped names it lists to `aliases`, mapping each to an Orca model id from `fleet detect --json`.
 
 Subscription value works the same way: public measurements of a plan's limit at API prices,

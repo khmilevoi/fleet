@@ -49,7 +49,7 @@ Files live in `FLEET_HOME` (default `~/.agents/fleet`): `config.toml`, `secrets.
 1. Keep resources that have the class capability and are available (installed and logged in, or
    key present and not rejected).
 2. Score each model by its benchmark results for the class, each normalized to the leader of its
-   leaderboard and averaged. Scores older than `routing.maxAgeDays` are ignored.
+   leaderboard (the source's recorded `leader`, else its best recorded score) and averaged. Scores older than `routing.maxAgeDays` are ignored.
 3. Within `routing.margin` (default 0.05) of the best, subscriptions go before pay-per-call.
    Among those subscriptions, a measured higher plan multiplier goes first: set your plan as
    `resources.<id>.tier` (a `plan` id from `fleet plans`, e.g. `claude-ultra`). No data, no change.

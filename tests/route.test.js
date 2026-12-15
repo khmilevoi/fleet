@@ -138,3 +138,48 @@ test('resolveClass accepts a project role and parseRef splits refs', () => {
   assert.deepEqual(parseRef('codex/gpt-6.3-astra@max'), { resource: 'codex', model: 'gpt-6.3-astra', effort: 'max' })
   assert.deepEqual(parseRef('pixellab'), { resource: 'pixellab', model: null, effort: null })
 })
+
+test('indexScores normalizes against the board leader when a source records one', () => {
+  const led = {
+    ...bench,
+    sources: bench.sources.map((s) => (s.id === 'tb' ? { ...s, leader: { name: 'Unlisted', score: 80 } } : s)),
+  }
+  const { index } = indexScores(led, { now, maxAgeDays: 365 })
+  assert.equal(index.implement['gpt-6.3-astra'][0].normalized, 70 / 80)
+  assert.equal(index.implement['claude-opus-5-5'][0].normalized, 68 / 80)
+  // A source without a leader still normalizes against its best recorded score.
+  assert.equal(index['image.generate']['gpt-image-2'][0].normalized, 1)
+})
+
+test('indexScores respects lowerIsBetter with a leader', () => {
+  const low = {
+    version: 1,
+    sources: [{ id: 'lat', url: 'https://example.invalid/lat', metric: 's', fetched: '2026-12-10', classes: ['implement'], lowerIsBetter: true, leader: { name: 'Fast', score: 2 } }],
+    aliases: { Opus: 'claude-opus-5-5' },
+    scores: [{ source: 'lat', name: 'Opus', score: 4 }],
+  }
+  const { index } = indexScores(low, { now, maxAgeDays: 365 })
+  assert.equal(index.implement['claude-opus-5-5'][0].normalized, 0.5)
+})
+
+test('validateBenchmarks warns on a missing leader and errors when a score beats it', () => {
+  const missing = validateBenchmarks(bench, ['implement', 'image.generate'])
+  assert.ok(missing.warnings.some((w) => /sources\[0\].*leader/.test(w)))
+  const beaten = {
+    ...bench,
+    sources: bench.sources.map((s) => (s.id === 'tb' ? { ...s, leader: { name: 'Astra', score: 69 } } : s)),
+  }
+  const report = validateBenchmarks(beaten, ['implement', 'image.generate'])
+  assert.ok(report.errors.some((e) => /Astra.*70.*beats leader.*69/.test(e)), report.errors.join('\n'))
+  const malformed = {
+    ...bench,
+    sources: bench.sources.map((s) => (s.id === 'tb' ? { ...s, leader: { name: '', score: 'x' } } : s)),
+  }
+  assert.ok(validateBenchmarks(malformed).errors.some((e) => /leader/.test(e)))
+  const lower = {
+    version: 1,
+    sources: [{ id: 'lat', url: 'https://example.invalid/lat', metric: 's', fetched: '2026-12-10', classes: ['implement'], lowerIsBetter: true, leader: { name: 'Fast', score: 2 } }],
+    scores: [{ source: 'lat', name: 'Faster', model: 'x', score: 1 }],
+  }
+  assert.ok(validateBenchmarks(lower).errors.some((e) => /beats leader/.test(e)))
+})

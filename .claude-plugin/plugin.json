@@ -1,5 +1,5 @@
 {
   "name": "fleet",
   "description": "Use every AI subscription and API key from one place: /fleet detects available agents and keys, routes each task class to the best model from public benchmarks (subscriptions first within a quality margin), starts nested Orca workers and runs commands with only the needed key injected",
-  "version": "0.4.0"
+  "version": "0.5.0"
 }

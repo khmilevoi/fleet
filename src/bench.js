@@ -30,6 +30,11 @@ function validateBenchmarks(bench, classes) {
     for (const cls of source.classes ?? []) {
       if (classes && !classes.includes(cls)) warnings.push(`${where}: unknown class ${cls}`)
     }
+    if (source.leader === undefined) {
+      warnings.push(`${where}: no leader (the board's top row); scores normalize against the best recorded one`)
+    } else if (!source.leader?.name || typeof source.leader.score !== 'number' || !Number.isFinite(source.leader.score)) {
+      errors.push(`${where}: leader needs a name and a numeric score`)
+    }
     sources.set(source.id, source)
   }
   const unmapped = new Set()
@@ -40,8 +45,22 @@ function validateBenchmarks(bench, classes) {
     if (!score.name) errors.push(`${where}: name is required`)
     if (score.date && !DATE.test(score.date)) errors.push(`${where}: date must be YYYY-MM-DD`)
     if (!resolveModel(bench, score)) unmapped.add(score.name)
+    const source = sources.get(score.source)
+    const leader = validLeader(source)
+    if (leader && typeof score.score === 'number' && isBetter(source, score.score, leader.score)) {
+      errors.push(`${where}: ${score.name} ${score.score} beats leader ${leader.name} ${leader.score} of ${source.id}`)
+    }
   }
   return { errors, warnings, unmapped: [...unmapped].sort() }
+}
+
+function validLeader(source) {
+  const leader = source?.leader
+  return leader?.name && typeof leader.score === 'number' && Number.isFinite(leader.score) ? leader : null
+}
+
+function isBetter(source, a, b) {
+  return source.lowerIsBetter ? a < b : a > b
 }
 
 function resolveModel(bench, score) {
@@ -58,7 +77,8 @@ function ageDays(date, now) {
 }
 
 // Builds a lookup: class -> model -> [{ normalized, score, source, metric, url, date }].
-// A score is normalized against the best score of the same source, so 1.0 is the
+// A score is normalized against the source's leader (its board's real top row) when
+// recorded, else against the best recorded score of the same source, so 1.0 is the
 // leader of that leaderboard (lowerIsBetter sources are inverted). Stale scores are
 // dropped and reported.
 function indexScores(bench, { now = new Date(), maxAgeDays = 365 } = {}) {
@@ -77,12 +97,11 @@ function indexScores(bench, { now = new Date(), maxAgeDays = 365 } = {}) {
     }
     fresh.push({ score, source, model, date })
     const current = best.get(source.id)
-    const better = source.lowerIsBetter ? score.score < current : score.score > current
-    if (current === undefined || better) best.set(source.id, score.score)
+    if (current === undefined || isBetter(source, score.score, current)) best.set(source.id, score.score)
   }
   const index = {}
   for (const { score, source, model, date } of fresh) {
-    const top = best.get(source.id)
+    const top = validLeader(source)?.score ?? best.get(source.id)
     const normalized = source.lowerIsBetter ? top / score.score : score.score / top
     for (const cls of source.classes) {
       index[cls] ??= {}
