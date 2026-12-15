@@ -16,8 +16,8 @@ agents, or a process with the right API key for pay-per-call providers.
 - Integration with BMAD, Superpowers or any other workflow framework. Those get thin
   adapter plugins later; the core never references them (see [Adapters](#adapters)).
 - Changing how existing projects load their own keys.
-- [Subscription value](#subscription-value-planned-after-v1) and [grill mode](#grill-mode-planned-v2):
-  specified below, not implemented.
+- [Grill mode](#grill-mode-planned-v2): specified below, not implemented. [Subscription
+  value](#subscription-value) is implemented since 0.2.0.
 
 ## Concepts
 
@@ -49,7 +49,9 @@ Projects may add classes in their own config.
 
 1. Keep candidates that have the capability and are available (detected, logged in / key present).
 2. Rank by benchmark score for the class.
-3. Among candidates within a quality margin of the best, prefer `subscription` over `pay-per-call`.
+3. Among candidates within a quality margin of the best, prefer `subscription` over `pay-per-call`;
+   among those subscriptions, prefer the higher [subscription value](#subscription-value) for the
+   user's plan and the model, where measured.
 4. Apply config overrides (pin, deny, reorder) — global first, then project.
 
 Example defaults: `image.generate` → codex (subscription) → openai → runware/replicate;
@@ -73,6 +75,7 @@ Example defaults: `image.generate` → codex (subscription) → openai → runwa
   secrets.env        # all API keys; user-only ACL; never in a repo
   inventory.json     # written by detect
   benchmarks.json    # written by bench refresh
+  plans.json         # written by plans refresh
 <project>/.agents/fleet.toml   # project overrides, extra classes, role → class map
 ```
 
@@ -109,22 +112,17 @@ A framework (BMAD, Superpowers, …) integrates through a separate plugin that m
 agents/steps to task classes and calls `fleet run`. The dependency points one way:
 adapter → core. Removing an adapter leaves the core untouched.
 
-## Subscription value (planned, after v1)
+## Subscription value
 
-Not implemented in v1; nothing in the v1 code reads `plans.json`. This section fixes the file
-format so the research step can start collecting data.
+Implemented 2026-12-15 (`src/plans.js`, tie-break in `src/route.js`).
 
 **Idea.** A subscription's limit is worth a certain amount at API prices, and the amount differs
 by plan and by model. Public measurements of "how much API spend fits in one month of plan X on
 model Y" let routing pick, at equal quality, the subscription with the most headroom.
 
-Example of the kind of measurement wanted. These numbers are quoted from a third-party post and
-are **not verified**; they are not seeded anywhere:
-ChatGPT Pro ($200) on GPT-6.3 Astra ≈ $10 474/month at API prices (≈ $3 538 on GPT-6.2 Astra);
-Google AI Ultra on Gemini 4 Neon ≈ $10 436; Claude Ultra on Opus 5.5 ≈ $11 726.
-
-**File.** `~/.agents/fleet/plans.json`, seed in `data/plans.json`, written by the same research
-step as `bench refresh` (a `fleet plans refresh --from <file>` that validates and installs it):
+**File.** `~/.agents/fleet/plans.json`, seed in `data/plans.json` (pages and gaps in
+`data/RESEARCH.md`). `fleet plans refresh [--from <file>]` validates and installs a file (default:
+the seed); `fleet plans validate [--file <file>]` only checks.
 
 ```json
 {
@@ -146,21 +144,28 @@ step as `bench refresh` (a `fleet plans refresh --from <file>` that validates an
 }
 ```
 
-`multiplier` = `api_equivalent_usd / price_month_usd`, stored so a reader can check it. Same rules
-as benchmarks: only figures read on a public page, each with URL and date, gaps left empty,
-stale entries ignored. The user's own plan per resource comes from `resources.<id>.tier` in config.
+Validation: every field required; `multiplier` must equal `api_equivalent_usd / price_month_usd`
+within 0.05 (stored rounded, so a reader can check it); `source` a URL; `date` the page's date;
+no duplicate (resource, plan, model, source). Same rules as benchmarks: only figures read on a
+public page, gaps left out, entries older than `routing.maxAgeDays` ignored by routing.
 
 **Use.**
 
-- Routing rule, step 3: among subscription candidates still tied after the quality margin, prefer
-  the higher `multiplier` for the user's plan and the candidate's model. Without data for that
-  pair, the order is unchanged.
-- `fleet plans [--model <id>]`: a table of plans, models, price, API equivalent and multiplier,
-  with source and date, to compare plans.
+- Routing rule, step 3 tie-break: subscription candidates within the quality margin of the best
+  count as tied. Among them, those with a fresh measurement for the user's plan
+  (`resources.<id>.tier`, which must equal the `plan` id, e.g. `tier = "claude-ultra"`) and the
+  candidate's model swap places so the higher `multiplier` comes first. Candidates without data
+  keep their places; with fewer than two measured candidates nothing moves. The candidate notes
+  show `plan <tier>: x<multiplier> API value on <model> (<date>)` and, for a candidate moved up,
+  whom it passed. Pins still apply after this.
+- `fleet plans [--model <id>] [--json]`: a table of plans, models, price, API equivalent and
+  multiplier, with date and source, sorted by multiplier (stale rows marked).
 
-**Open questions.** Measurements use different methods (windows, cache-hit assumptions, effort)
-and are hard to compare; limits change without notice; whether a measured plan maps to the
-user's real tier.
+**Open questions.** Measurements use different methods (SemiAnalysis's full-quota ceilings run
+2–3x above observed-traffic figures such as Wokey's); compare multipliers within one method only.
+Limits change without notice. Whether a measured plan maps to the user's real tier is the user's
+call (`tier` is set by hand). Per-plan figures without a model (Wokey, whichmodelhq) are not
+stored yet: the format has no model-agnostic row.
 
 ## Grill mode (planned, v2)
 

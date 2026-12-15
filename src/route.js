@@ -1,4 +1,5 @@
 const { indexScores } = require('./bench')
+const { multiplierFor } = require('./plans')
 
 function resolveClass(config, name) {
   if (config.classes.includes(name)) return { cls: name }
@@ -45,7 +46,7 @@ function candidateModels(id, resource, entry, cls) {
   return models.map((model) => ({ model, scoreModel: model }))
 }
 
-function buildRoute({ config, inventory, bench, cls, now = new Date() }) {
+function buildRoute({ config, inventory, bench, cls, now = new Date(), plans = null }) {
   const { index, stale } = indexScores(bench, { now, maxAgeDays: config.routing.maxAgeDays })
   const classScores = index[cls] ?? {}
   const preference = config.preference?.[cls] ?? []
@@ -133,6 +134,8 @@ function buildRoute({ config, inventory, bench, cls, now = new Date() }) {
     c.notes.push(c.billing)
   }
 
+  candidates = preferSubscriptionValue({ candidates, config, plans, now, isTied: inMargin })
+
   // Pins: each layer moves its pinned candidates to the front, in pin order; project last wins.
   for (const layer of layers) {
     if (!layer.pin.length) continue
@@ -154,6 +157,32 @@ function buildRoute({ config, inventory, bench, cls, now = new Date() }) {
     excluded,
     staleScores: stale.filter((s) => (bench.sources.find((x) => x.id === s.source)?.classes ?? []).includes(cls)).length,
   }
+}
+
+// Routing rule step 3, tie-break: subscription candidates within the margin are a tie on quality.
+// Those with a plan measurement for the user's plan (resources.<id>.tier) and their model swap
+// slots so the higher multiplier goes first; candidates without data keep their slots.
+function preferSubscriptionValue({ candidates, config, plans, now, isTied }) {
+  if (!plans) return candidates
+  const tied = candidates.filter((c) => c.billing === 'subscription' && isTied(c))
+  const measured = []
+  for (const c of tied) {
+    const plan = config.resources[c.resource]?.tier
+    const entry = multiplierFor(plans, { resource: c.resource, plan, model: c.model, now, maxAgeDays: config.routing.maxAgeDays })
+    if (!entry) continue
+    c.notes.push(`plan ${plan}: x${entry.multiplier.toFixed(1)} API value on ${c.model} (${entry.date})`)
+    measured.push({ c, multiplier: entry.multiplier })
+  }
+  if (measured.length < 2) return candidates
+  const slots = measured.map((m) => candidates.indexOf(m.c))
+  const reordered = [...measured].sort((a, b) => b.multiplier - a.multiplier)
+  const out = [...candidates]
+  reordered.forEach((m, i) => {
+    out[slots[i]] = m.c
+    const passed = measured.slice(0, measured.indexOf(m)).filter((x) => reordered.indexOf(x) > i)
+    if (passed.length) m.c.notes.push(`ahead of ${passed.map((x) => x.c.ref).join(', ')} on subscription value`)
+  })
+  return out
 }
 
 function formatRoute(route) {

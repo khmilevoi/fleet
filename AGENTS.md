@@ -13,8 +13,10 @@ step with behaviour changes.
 - `src/detect.js`, `src/providers.js`, `src/orca.js`, `src/proc.js` — inventory: Orca agents,
   login checks, one read-only liveness call per API.
 - `src/bench.js`, `src/route.js` — benchmarks file, normalization, routing rule, overrides.
+- `src/plans.js` — subscription value (`plans.json`): validation, lookup, `fleet plans` table;
+  `route.js` uses it as the tie-break among subscriptions within the margin.
 - `src/run.js` — starts one nested Orca worker for a route.
-- `data/benchmarks.json` — seed scores; `data/RESEARCH.md` — every page used and every gap.
+- `data/benchmarks.json` — seed scores; `data/plans.json` — seed plan measurements; `data/RESEARCH.md` — every page used and every gap.
 - `skills/fleet/SKILL.md`, `.claude-plugin/plugin.json` — the plugin. No routing logic in skill text.
 
 ## Style
@@ -34,10 +36,10 @@ behaviour. External effects (Orca, agent CLIs, HTTP, child spawn) are injectable
 - Before every commit run `npm run scan` (`scripts/scan-secrets.js`, a `git grep` over staged
   and tracked files for key-like patterns); it must report clean.
 
-## Benchmarks
+## Benchmarks and plans
 
 Only numbers read on a public page, each with URL and date; gaps stay empty. Update
-`data/RESEARCH.md` with the pages used when the seed changes.
+`data/RESEARCH.md` with the pages used when a seed changes.
 
 ## Commits
 

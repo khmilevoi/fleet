@@ -31,12 +31,13 @@ node bin/fleet.js exec --with pixellab -- node scripts/make-sprite.js
 | --- | --- |
 | `detect [--offline] [--json]` | Agents from `orca agent installed` and `orca agent models`, a login check per agent CLI (`claude auth status --json`, `codex login status`, `agy login --status`), key presence plus one read-only call per API. Reports new and vanished models. |
 | `bench refresh [--from <file>]` | Validates a benchmarks file (default: the shipped seed) and makes it active; lists leaderboard names missing from `aliases`. `bench validate [--file <f>]` only checks. |
+| `plans [--model <id>] [--json]` | Subscription value: what each plan's limit is worth at API prices per model, with multiplier, source and date. `plans refresh [--from <file>]` installs a plans file (default: the seed `data/plans.json`); `plans validate [--file <f>]` only checks. |
 | `route [--class <class\|role>] [--json]` | Ranked candidates per class with the reason for each place, and the excluded resources with why. |
 | `run --class <c> --title <t> --prompt-file <f> [--project <dir>] [--out <dir>] [--dry-run]` | Starts one nested Orca worker (`orca orchestration worker-start --worktree current --keep-open`) on the first candidate. API candidates run on the `run.apiDriver` agent, told to use `fleet exec`. Exit code 3 outside Orca; never retries. |
 | `exec --with <res>[,<res>] -- <cmd...>` | Runs the command with only those resources' keys in its environment; every other known key is stripped. |
 
 Files live in `FLEET_HOME` (default `~/.agents/fleet`): `config.toml`, `secrets.env`,
-`inventory.json`, `benchmarks.json`, `runs/` (worker specs).
+`inventory.json`, `benchmarks.json`, `plans.json`, `runs/` (worker specs).
 
 ### Routing
 
@@ -45,6 +46,8 @@ Files live in `FLEET_HOME` (default `~/.agents/fleet`): `config.toml`, `secrets.
 2. Score each model by its benchmark results for the class, each normalized to the leader of its
    leaderboard and averaged. Scores older than `routing.maxAgeDays` are ignored.
 3. Within `routing.margin` (default 0.05) of the best, subscriptions go before pay-per-call.
+   Among those subscriptions, a measured higher plan multiplier goes first: set your plan as
+   `resources.<id>.tier` (a `plan` id from `fleet plans`, e.g. `claude-ultra`). No data, no change.
    Unscored candidates follow, in the class's `preference` order.
 4. `deny` and `pin` overrides apply, global config first, then project.
 
@@ -68,8 +71,8 @@ pin = ["pixellab"]                   # resource, resource/model or resource/mode
 resources = ["replicate"]
 models = ["claude/claude-haiku-5-5"]
 
-[resources.antigravity]
-tier = "base"
+[resources.claude]
+tier = "claude-ultra"                # your plan; matches a plan id in plans.json
 
 [resources.runware]
 models = ["seedream-5.5"]            # models an API resource is offered with

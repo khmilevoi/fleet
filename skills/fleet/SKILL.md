@@ -27,6 +27,7 @@ run `fleet route` and summarise the first candidate per class.
 | Start the work on the best candidate as a nested Orca worker | `fleet run --class <class> --title "<title>" --prompt-file <file> [--project <dir>] [--out <dir>]` |
 | Preview what `run` would start | add `--dry-run` |
 | Run a command that needs a provider key | `fleet exec --with <resource>[,<resource>] -- <command> [args...]` |
+| Compare what each subscription plan is worth at API prices | `fleet plans [--model <id>]`; install a plans file with `fleet plans refresh --from <file>` |
 | Install a new benchmarks file | `fleet bench refresh --from <file>`; check one with `fleet bench validate --file <file>` |
 
 Classes: `plan`, `implement`, `review`, `debug`, `ui`, `research`, `docs`, `mechanical`,
@@ -46,7 +47,8 @@ Resources: `claude`, `codex`, `antigravity` (agents via Orca), `openai`, `runwar
 - `route` and `run` need an inventory: if they say so, run `fleet detect` first.
 - Overrides belong in config, not in your choices: `~/.agents/fleet/config.toml` (global) and
   `<project>/.agents/fleet.toml` (`[routes."<class>"] pin = [...]`, `[deny] models = [...]`,
-  `[roles] <role> = "<class>"`).
+  `[roles] <role> = "<class>"`). The user's plan per subscription is `[resources.<id>] tier =
+  "<plan id from fleet plans>"`; routing uses it to break ties on subscription value.
 
 ## Refreshing benchmarks (research step)
 
@@ -55,3 +57,7 @@ the fleet repo's `data/RESEARCH.md`), record only numbers you read on a page, ea
 source URL and date — leave gaps empty, never estimate. Write a file in the `data/benchmarks.json`
 format (`sources`, `aliases`, `scores`), then run `fleet bench refresh --from <file>` and add the
 unmapped names it lists to `aliases`, mapping each to an Orca model id from `fleet detect --json`.
+
+Subscription value works the same way: public measurements of a plan's limit at API prices,
+per plan and model, with `source`, `date` and the `method` the page states, in the
+`data/plans.json` format; install with `fleet plans refresh --from <file>`.

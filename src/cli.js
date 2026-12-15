@@ -5,6 +5,7 @@ const { detect, formatInventory, readInventory } = require('./detect')
 const { coverage, loadBenchmarks, refreshBenchmarks, SEED_FILE, validateBenchmarks } = require('./bench')
 const { buildRoute, formatRoute, resolveClass } = require('./route')
 const { runTask } = require('./run')
+const { formatPlans, loadPlans, PLANS_SEED, refreshPlans, validatePlans } = require('./plans')
 const { execWithSecrets } = require('./exec')
 
 const USAGE = `fleet — route work to the best available AI subscription or API
@@ -14,6 +15,9 @@ Usage:
   fleet bench refresh [--from <file>]     validate a benchmarks file and make it active
   fleet bench validate [--file <file>]
   fleet route [--class <class|role>] [--project <dir>] [--json]
+  fleet plans [--model <id>] [--json]     subscription value per plan and model
+  fleet plans refresh [--from <file>]     validate a plans file and make it active
+  fleet plans validate [--file <file>]
   fleet run --class <class|role> --title <title> --prompt-file <file>
             [--project <dir>] [--out <dir>] [--dry-run]
   fleet exec --with <resource>[,<resource>] -- <command> [args...]
@@ -87,13 +91,15 @@ async function main(argv = process.argv.slice(2), deps = {}) {
       return 0
     }
     if (command === 'bench') return benchCommand({ positional, options, config, home, out, err })
+    if (command === 'plans') return plansCommand({ positional, options, config, home, out, err, now })
     if (command === 'route') {
       const inventory = requireInventory(home)
       const { bench } = loadBenchmarks(home)
+      const { plans } = loadPlans(home)
       const names = options.class ? [options.class] : config.classes
       const routes = names.map((name) => {
         const { cls, role } = resolveClass(config, name)
-        return { ...buildRoute({ config, inventory, bench, cls, now }), role }
+        return { ...buildRoute({ config, inventory, bench, cls, now, plans }), role }
       })
       out(options.json ? JSON.stringify(routes, null, 2) : routes.map(formatRoute).join('\n\n'))
       return 0
@@ -105,7 +111,7 @@ async function main(argv = process.argv.slice(2), deps = {}) {
       const inventory = requireInventory(home)
       const { bench } = loadBenchmarks(home)
       const { cls } = resolveClass(config, options.class)
-      const route = buildRoute({ config, inventory, bench, cls, now })
+      const route = buildRoute({ config, inventory, bench, cls, now, plans: loadPlans(home).plans })
       const result = await runTask({
         config,
         route,
@@ -168,6 +174,41 @@ function benchCommand({ positional, options, config, home, out, err }) {
   }
   err('Usage: fleet bench refresh [--from <file>] | fleet bench validate [--file <file>]')
   return 2
+}
+
+function plansCommand({ positional, options, config, home, out, err, now }) {
+  const sub = positional[1]
+  const resources = Object.keys(config.resources)
+  const report = (result, okMessage) => {
+    for (const warning of result.warnings) err(`warning: ${warning}`)
+    if (result.errors.length) {
+      for (const error of result.errors) err(`error: ${error}`)
+      return 1
+    }
+    out(okMessage)
+    out(`Measurements: ${result.plans.plans.length}`)
+    return 0
+  }
+  if (sub === 'refresh') {
+    const input = options.from ? path.resolve(options.from) : PLANS_SEED
+    return report(refreshPlans({ home, input, resources }), `Wrote ${path.join(home, 'plans.json')} from ${input}`)
+  }
+  if (sub === 'validate') {
+    const file = options.file ? path.resolve(options.file) : loadPlans(home).file
+    const plans = JSON.parse(require('node:fs').readFileSync(file, 'utf8'))
+    return report({ plans, ...validatePlans(plans, { resources }) }, `${file} is valid`)
+  }
+  if (sub) {
+    err('Usage: fleet plans [--model <id>] [--json] | fleet plans refresh [--from <file>] | fleet plans validate [--file <file>]')
+    return 2
+  }
+  const { plans } = loadPlans(home)
+  if (options.json) {
+    out(JSON.stringify(plans.plans.filter((e) => !options.model || e.model === options.model), null, 2))
+  } else {
+    out(formatPlans(plans, { model: options.model, now, maxAgeDays: config.routing.maxAgeDays }))
+  }
+  return 0
 }
 
 function reportBench(report, out, err, okMessage) {

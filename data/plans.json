@@ -1,0 +1,89 @@
+{
+  "version": 1,
+  "plans": [
+    {
+      "plan": "chatgpt-pro",
+      "provider": "openai",
+      "resource": "codex",
+      "price_month_usd": 200,
+      "model": "gpt-6.3-astra",
+      "api_equivalent_usd": 10474,
+      "multiplier": 52.4,
+      "source": "https://noticias.ai/chatgpt-pro-200-gpt-6-3-astra-valor-limite-api-semianalysis/",
+      "date": "2026-12-14",
+      "method": "SemiAnalysis estimate as reported on this page (original: SemiAnalysis posts on X, 2026-12-03 and 2026-12-14, paywalled method article https://newsletter.semianalysis.com/p/anthropic-subscriptions-offer-5x): one token type at a time is sent and the plan usage meter step is measured (about +/-5%); monthly capacity is bounded by the weekly limit, assuming the weekly quota is fully used; tokens are priced at the API list price with a typical agentic-coding token mix; cache reads count as free when the meter does not move; effort not stated. A ceiling, not observed traffic."
+    },
+    {
+      "plan": "chatgpt-pro",
+      "provider": "openai",
+      "resource": "codex",
+      "price_month_usd": 200,
+      "model": "gpt-6.2-astra",
+      "api_equivalent_usd": 3538,
+      "multiplier": 17.7,
+      "source": "https://noticias.ai/chatgpt-pro-200-gpt-6-3-astra-valor-limite-api-semianalysis/",
+      "date": "2026-12-14",
+      "method": "SemiAnalysis estimate as reported on this page (original: SemiAnalysis posts on X, 2026-12-03 and 2026-12-14, paywalled method article https://newsletter.semianalysis.com/p/anthropic-subscriptions-offer-5x): one token type at a time is sent and the plan usage meter step is measured (about +/-5%); monthly capacity is bounded by the weekly limit, assuming the weekly quota is fully used; tokens are priced at the API list price with a typical agentic-coding token mix; cache reads count as free when the meter does not move; effort not stated. A ceiling, not observed traffic."
+    },
+    {
+      "plan": "chatgpt-pro",
+      "provider": "openai",
+      "resource": "codex",
+      "price_month_usd": 200,
+      "model": "gpt-6.2-sol",
+      "api_equivalent_usd": 4484,
+      "multiplier": 22.4,
+      "source": "https://noticias.ai/chatgpt-pro-200-gpt-6-3-astra-valor-limite-api-semianalysis/",
+      "date": "2026-12-14",
+      "method": "SemiAnalysis estimate as reported on this page (original: SemiAnalysis posts on X, 2026-12-03 and 2026-12-14, paywalled method article https://newsletter.semianalysis.com/p/anthropic-subscriptions-offer-5x): one token type at a time is sent and the plan usage meter step is measured (about +/-5%); monthly capacity is bounded by the weekly limit, assuming the weekly quota is fully used; tokens are priced at the API list price with a typical agentic-coding token mix; cache reads count as free when the meter does not move; effort not stated. A ceiling, not observed traffic."
+    },
+    {
+      "plan": "google-ai-ultra",
+      "provider": "google",
+      "resource": "antigravity",
+      "price_month_usd": 200,
+      "model": "gemini-4-neon",
+      "api_equivalent_usd": 10436,
+      "multiplier": 52.2,
+      "source": "https://noticias.ai/chatgpt-pro-200-gpt-6-3-astra-valor-limite-api-semianalysis/",
+      "date": "2026-12-14",
+      "method": "SemiAnalysis estimate as reported on this page (original: SemiAnalysis posts on X, 2026-12-03 and 2026-12-14, paywalled method article https://newsletter.semianalysis.com/p/anthropic-subscriptions-offer-5x): one token type at a time is sent and the plan usage meter step is measured (about +/-5%); monthly capacity is bounded by the weekly limit, assuming the weekly quota is fully used; tokens are priced at the API list price with a typical agentic-coding token mix; cache reads count as free when the meter does not move; effort not stated. A ceiling, not observed traffic."
+    },
+    {
+      "plan": "google-ai-ultra",
+      "provider": "google",
+      "resource": "antigravity",
+      "price_month_usd": 200,
+      "model": "gemini-4-carbon",
+      "api_equivalent_usd": 3477,
+      "multiplier": 17.4,
+      "source": "https://www.ithome.com/1/036/497.htm",
+      "date": "2026-12-03",
+      "method": "SemiAnalysis estimate as reported on this page (original: SemiAnalysis posts on X, 2026-12-03 and 2026-12-14, paywalled method article https://newsletter.semianalysis.com/p/anthropic-subscriptions-offer-5x): one token type at a time is sent and the plan usage meter step is measured (about +/-5%); monthly capacity is bounded by the weekly limit, assuming the weekly quota is fully used; tokens are priced at the API list price with a typical agentic-coding token mix; cache reads count as free when the meter does not move; effort not stated. A ceiling, not observed traffic."
+    },
+    {
+      "plan": "claude-ultra",
+      "provider": "anthropic",
+      "resource": "claude",
+      "price_month_usd": 200,
+      "model": "claude-opus-5-5",
+      "api_equivalent_usd": 11726,
+      "multiplier": 58.6,
+      "source": "https://noticias.ai/chatgpt-pro-200-gpt-6-3-astra-valor-limite-api-semianalysis/",
+      "date": "2026-12-14",
+      "method": "SemiAnalysis estimate as reported on this page (original: SemiAnalysis posts on X, 2026-12-03 and 2026-12-14, paywalled method article https://newsletter.semianalysis.com/p/anthropic-subscriptions-offer-5x): one token type at a time is sent and the plan usage meter step is measured (about +/-5%); monthly capacity is bounded by the weekly limit, assuming the weekly quota is fully used; tokens are priced at the API list price with a typical agentic-coding token mix; cache reads count as free when the meter does not move; effort not stated. A ceiling, not observed traffic."
+    },
+    {
+      "plan": "claude-ultra",
+      "provider": "anthropic",
+      "resource": "claude",
+      "price_month_usd": 200,
+      "model": "claude-fable-5-2",
+      "api_equivalent_usd": 2460,
+      "multiplier": 12.3,
+      "source": "https://noticias.ai/chatgpt-pro-200-gpt-6-3-astra-valor-limite-api-semianalysis/",
+      "date": "2026-12-14",
+      "method": "SemiAnalysis estimate as reported on this page (original: SemiAnalysis posts on X, 2026-12-03 and 2026-12-14, paywalled method article https://newsletter.semianalysis.com/p/anthropic-subscriptions-offer-5x): one token type at a time is sent and the plan usage meter step is measured (about +/-5%); monthly capacity is bounded by the weekly limit, assuming the weekly quota is fully used; tokens are priced at the API list price with a typical agentic-coding token mix; cache reads count as free when the meter does not move; effort not stated. A ceiling, not observed traffic."
+    }
+  ]
+}
