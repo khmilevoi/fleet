@@ -16,6 +16,8 @@ agents, or a process with the right API key for pay-per-call providers.
 - Integration with BMAD, Superpowers or any other workflow framework. Those get thin
   adapter plugins later; the core never references them (see [Adapters](#adapters)).
 - Changing how existing projects load their own keys.
+- [Subscription value](#subscription-value-planned-after-v1) and [grill mode](#grill-mode-planned-v2):
+  specified below, not implemented.
 
 ## Concepts
 
@@ -106,6 +108,113 @@ never copied into project `.env` files.
 A framework (BMAD, Superpowers, …) integrates through a separate plugin that maps its
 agents/steps to task classes and calls `fleet run`. The dependency points one way:
 adapter → core. Removing an adapter leaves the core untouched.
+
+## Subscription value (planned, after v1)
+
+Not implemented in v1; nothing in the v1 code reads `plans.json`. This section fixes the file
+format so the research step can start collecting data.
+
+**Idea.** A subscription's limit is worth a certain amount at API prices, and the amount differs
+by plan and by model. Public measurements of "how much API spend fits in one month of plan X on
+model Y" let routing pick, at equal quality, the subscription with the most headroom.
+
+Example of the kind of measurement wanted. These numbers are quoted from a third-party post and
+are **not verified**; they are not seeded anywhere:
+ChatGPT Pro ($200) on GPT-6.3 Astra ≈ $10 474/month at API prices (≈ $3 538 on GPT-6.2 Astra);
+Google AI Ultra on Gemini 4 Neon ≈ $10 436; Claude Ultra on Opus 5.5 ≈ $11 726.
+
+**File.** `~/.agents/fleet/plans.json`, seed in `data/plans.json`, written by the same research
+step as `bench refresh` (a `fleet plans refresh --from <file>` that validates and installs it):
+
+```json
+{
+  "version": 1,
+  "plans": [
+    {
+      "plan": "chatgpt-pro",
+      "provider": "openai",
+      "resource": "codex",
+      "price_month_usd": 200,
+      "model": "gpt-6.3-astra",
+      "api_equivalent_usd": 10474,
+      "multiplier": 52.4,
+      "source": "https://…",
+      "date": "YYYY-MM-DD",
+      "method": "how the figure was measured: token counts × list price, window length, effort"
+    }
+  ]
+}
+```
+
+`multiplier` = `api_equivalent_usd / price_month_usd`, stored so a reader can check it. Same rules
+as benchmarks: only figures read on a public page, each with URL and date, gaps left empty,
+stale entries ignored. The user's own plan per resource comes from `resources.<id>.tier` in config.
+
+**Use.**
+
+- Routing rule, step 3: among subscription candidates still tied after the quality margin, prefer
+  the higher `multiplier` for the user's plan and the candidate's model. Without data for that
+  pair, the order is unchanged.
+- `fleet plans [--model <id>]`: a table of plans, models, price, API equivalent and multiplier,
+  with source and date, to compare plans.
+
+**Open questions.** Measurements use different methods (windows, cache-hit assumptions, effort)
+and are hard to compare; limits change without notice; whether a measured plan maps to the
+user's real tier.
+
+## Grill mode (planned, v2)
+
+Not implemented; design only.
+
+**Idea.** An idea, spec or piece of code goes round a panel of different agents and models,
+**from at least two vendors**, until the critics stop finding anything material. Different
+vendors catch different blind spots.
+
+```
+fleet grill --input <file> [--class <c>] [--rounds N] [--panel <ref>,<ref>,...] [--project <dir>]
+```
+
+**Round.**
+
+1. One or two reviewers (each a nested Orca worker, started like `fleet run`) read the current
+   version and write a critique: a list of findings, each marked `blocker`, `major` or `minor`
+   with a one-line rationale.
+2. The author, a model other than the reviewers of that round, rewrites the input to answer the
+   findings. It may reject a finding with a stated reason; rejections go in the log.
+3. The round is appended to a log `<project>/.agents/fleet/grill/<slug>/log.md`. Each version is
+   kept as `v<N>.<ext>`.
+
+**Panel and roles.** By default the panel is taken from `fleet route --class <c>` (`review` for
+critics; the input's class, such as `implement` or `docs`, for the author). fleet picks the
+top candidates and enforces vendor diversity: no round has author and reviewer from the same
+vendor, and the panel spans at least two vendors. `--panel` or the project config
+(`[grill] panel = [...]`, `author = ...`, `rounds = ...`) override this. Reviewers rotate
+between rounds.
+
+**Stop.** Whichever comes first: `--rounds N` (default 3, hard ceiling in config); a round in
+which no reviewer reports a `blocker` or `major` finding; or a repeat, where a finding already
+answered or rejected comes back with no new argument. The final report lists open findings and
+rejections for the user.
+
+**Orchestration.** The grill coordinator does not run inside the user's chat. It is one nested
+worker that starts the reviewer and author workers in turn and waits for their `worker_done`
+notifications without polling, then reports one summary. Start failures are not retried, as in
+`fleet run`. Exit code 3 outside Orca.
+
+**Open questions.**
+
+- Cost: each round runs 2–3 sessions on top models. It needs a budget (rounds × panel size)
+  shown before the start and a confirmation, and later the subscription value data above for
+  choosing the panel.
+- How to measure "material": severity is set by the reviewer, so it is subjective. Options are
+  a required severity rubric per class, a separate judge model that triages findings, or the
+  share of findings the author accepts.
+- How to avoid endless edits: the round ceiling; finding ids that carry across rounds, so a
+  repeat is detectable; "rejected with reason" as a final state; a minimum diff, so a round that
+  changes almost nothing stops the run; reviewers told to judge only the current diff after
+  round 1.
+- Code inputs: whether the author runs tests between rounds, and in which worktree.
+- Whether the log should be machine-readable (JSON) as well as Markdown.
 
 ## Open questions
 
