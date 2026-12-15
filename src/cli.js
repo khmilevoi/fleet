@@ -1,0 +1,186 @@
+const path = require('node:path')
+const { fleetHome, loadConfig } = require('./config')
+const { readSecrets } = require('./secrets')
+const { detect, formatInventory, readInventory } = require('./detect')
+const { coverage, loadBenchmarks, refreshBenchmarks, SEED_FILE, validateBenchmarks } = require('./bench')
+const { buildRoute, formatRoute, resolveClass } = require('./route')
+const { runTask } = require('./run')
+const { execWithSecrets } = require('./exec')
+
+const USAGE = `fleet — route work to the best available AI subscription or API
+
+Usage:
+  fleet detect [--offline] [--json]
+  fleet bench refresh [--from <file>]     validate a benchmarks file and make it active
+  fleet bench validate [--file <file>]
+  fleet route [--class <class|role>] [--project <dir>] [--json]
+  fleet run --class <class|role> --title <title> --prompt-file <file>
+            [--project <dir>] [--out <dir>] [--dry-run]
+  fleet exec --with <resource>[,<resource>] -- <command> [args...]
+
+Files live in FLEET_HOME (default ~/.agents/fleet). Exit code 3: not an Orca session.`
+
+const FLAGS = new Set(['offline', 'json', 'dry-run', 'help'])
+
+function parseArgs(argv) {
+  const positional = []
+  const options = {}
+  let rest = null
+  for (let i = 0; i < argv.length; i += 1) {
+    const arg = argv[i]
+    if (arg === '--') {
+      rest = argv.slice(i + 1)
+      break
+    }
+    if (arg === '-h') {
+      options.help = true
+    } else if (arg.startsWith('--')) {
+      const [name, inline] = arg.slice(2).split(/=(.*)/s)
+      if (FLAGS.has(name)) {
+        options[name] = true
+      } else if (inline !== undefined) {
+        options[name] = inline
+      } else {
+        const value = argv[i + 1]
+        if (value === undefined || value.startsWith('--')) throw new Error(`Missing value for --${name}`)
+        options[name] = value
+        i += 1
+      }
+    } else {
+      positional.push(arg)
+    }
+  }
+  return { positional, options, rest }
+}
+
+async function main(argv = process.argv.slice(2), deps = {}) {
+  const env = deps.env ?? process.env
+  const out = deps.stdout ?? ((text) => process.stdout.write(`${text}\n`))
+  const err = deps.stderr ?? ((text) => process.stderr.write(`${text}\n`))
+  const now = deps.now ?? new Date()
+  let parsed
+  try {
+    parsed = parseArgs(argv)
+  } catch (error) {
+    err(error.message)
+    return 2
+  }
+  const { positional, options, rest } = parsed
+  const command = positional[0]
+  if (!command || options.help || command === 'help') {
+    out(USAGE)
+    return command || options.help ? 0 : 2
+  }
+
+  const home = fleetHome(env)
+  const projectDir = options.project ? path.resolve(options.project) : (deps.cwd ?? process.cwd())
+  try {
+    const config = loadConfig({ home, projectDir })
+    if (command === 'detect') {
+      const inventory = await detect({
+        config,
+        secrets: readSecrets(home),
+        deps: { env, run: deps.run, fetchImpl: deps.fetchImpl, network: !options.offline },
+        now,
+      })
+      out(options.json ? JSON.stringify(inventory, null, 2) : formatInventory(inventory))
+      return 0
+    }
+    if (command === 'bench') return benchCommand({ positional, options, config, home, out, err })
+    if (command === 'route') {
+      const inventory = requireInventory(home)
+      const { bench } = loadBenchmarks(home)
+      const names = options.class ? [options.class] : config.classes
+      const routes = names.map((name) => {
+        const { cls, role } = resolveClass(config, name)
+        return { ...buildRoute({ config, inventory, bench, cls, now }), role }
+      })
+      out(options.json ? JSON.stringify(routes, null, 2) : routes.map(formatRoute).join('\n\n'))
+      return 0
+    }
+    if (command === 'run') {
+      for (const name of ['class', 'title', 'prompt-file']) {
+        if (!options[name]) throw new Error(`fleet run needs --${name}`)
+      }
+      const inventory = requireInventory(home)
+      const { bench } = loadBenchmarks(home)
+      const { cls } = resolveClass(config, options.class)
+      const route = buildRoute({ config, inventory, bench, cls, now })
+      const result = await runTask({
+        config,
+        route,
+        inventory,
+        title: options.title,
+        promptFile: path.resolve(options['prompt-file']),
+        projectDir: options.project ? projectDir : undefined,
+        outDir: options.out ? path.resolve(options.out) : undefined,
+        env,
+        now,
+        dryRun: Boolean(options['dry-run']),
+        orcaCall: deps.orcaCall,
+      })
+      if (result.dryRun) {
+        out(`Would run: orca ${result.args.join(' ')}`)
+        out(`Route: ${result.candidate.ref}; spec file: ${result.specFile}`)
+      } else if (result.message) {
+        ;(result.code === 0 ? out : err)(result.message)
+      }
+      return result.code
+    }
+    if (command === 'exec') {
+      const resourceIds = String(options.with ?? '').split(',').map((s) => s.trim()).filter(Boolean)
+      const [cmd, ...args] = rest ?? []
+      return await execWithSecrets({
+        config,
+        secrets: readSecrets(home),
+        resourceIds,
+        command: cmd,
+        args,
+        baseEnv: env,
+        spawnImpl: deps.spawnImpl,
+      })
+    }
+    err(`Unknown command "${command}".\n\n${USAGE}`)
+    return 2
+  } catch (error) {
+    err(error.message)
+    return 1
+  }
+}
+
+function requireInventory(home) {
+  const inventory = readInventory(home)
+  if (!inventory) throw new Error('No inventory.json yet: run `fleet detect` first.')
+  return inventory
+}
+
+function benchCommand({ positional, options, config, home, out, err }) {
+  const sub = positional[1]
+  if (sub === 'refresh') {
+    const input = options.from ? path.resolve(options.from) : SEED_FILE
+    const report = refreshBenchmarks({ home, input, classes: config.classes })
+    return reportBench(report, out, err, `Wrote ${path.join(home, 'benchmarks.json')} from ${input}`)
+  }
+  if (sub === 'validate') {
+    const file = options.file ? path.resolve(options.file) : loadBenchmarks(home).file
+    const bench = JSON.parse(require('node:fs').readFileSync(file, 'utf8'))
+    return reportBench({ bench, ...validateBenchmarks(bench, config.classes) }, out, err, `${file} is valid`)
+  }
+  err('Usage: fleet bench refresh [--from <file>] | fleet bench validate [--file <file>]')
+  return 2
+}
+
+function reportBench(report, out, err, okMessage) {
+  for (const warning of report.warnings) err(`warning: ${warning}`)
+  if (report.errors.length) {
+    for (const error of report.errors) err(`error: ${error}`)
+    return 1
+  }
+  out(okMessage)
+  const cov = coverage(report.bench)
+  out(`Scores per class: ${Object.entries(cov).map(([c, n]) => `${c} ${n}`).join(', ') || 'none'}`)
+  if (report.unmapped.length) out(`Unmapped leaderboard names (add to aliases): ${report.unmapped.join('; ')}`)
+  return 0
+}
+
+module.exports = { USAGE, main, parseArgs }
