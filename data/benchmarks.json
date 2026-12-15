@@ -1,0 +1,486 @@
+{
+  "version": 1,
+  "updated": "2026-12-15",
+  "note": "Seed from public leaderboards read 2026-12-15. A score without a date takes its source's fetched date. See data/RESEARCH.md.",
+  "sources": [
+    {
+      "id": "vals-terminal-bench-4.1",
+      "name": "Terminal-Bench 4.1 (Vals.ai)",
+      "url": "https://www.vals.ai/benchmarks/terminal-bench-4-1",
+      "metric": "% accuracy",
+      "fetched": "2026-12-15",
+      "classes": [
+        "implement",
+        "debug"
+      ]
+    },
+    {
+      "id": "snorkel-terminal-bench-4.1",
+      "name": "Terminal-Bench 4.1 (Snorkel)",
+      "url": "https://snorkel.ai/leaderboard/terminal-bench/",
+      "metric": "% resolved",
+      "fetched": "2026-12-15",
+      "classes": [
+        "implement",
+        "debug"
+      ]
+    },
+    {
+      "id": "arena-webdev",
+      "name": "Arena WebDev",
+      "url": "https://arena.ai/leaderboard/webdev",
+      "metric": "Elo",
+      "fetched": "2026-12-15",
+      "classes": [
+        "ui"
+      ]
+    },
+    {
+      "id": "arena-text",
+      "name": "Arena Text",
+      "url": "https://arena.ai/leaderboard/text",
+      "metric": "Elo",
+      "fetched": "2026-12-15",
+      "classes": [
+        "plan",
+        "research",
+        "docs",
+        "review"
+      ]
+    },
+    {
+      "id": "aa-intelligence-index",
+      "name": "Artificial Analysis Intelligence Index",
+      "url": "https://artificialanalysis.ai/leaderboards/models",
+      "metric": "index",
+      "fetched": "2026-12-15",
+      "classes": [
+        "plan",
+        "research",
+        "docs",
+        "review"
+      ]
+    },
+    {
+      "id": "arena-text-to-image",
+      "name": "Arena Text-to-Image",
+      "url": "https://arena.ai/leaderboard/text-to-image",
+      "metric": "Elo",
+      "fetched": "2026-12-15",
+      "classes": [
+        "image.generate"
+      ]
+    },
+    {
+      "id": "aa-text-to-image",
+      "name": "Artificial Analysis Text-to-Image v2.1",
+      "url": "https://artificialanalysis.ai/image/leaderboard/text-to-image",
+      "metric": "Elo",
+      "fetched": "2026-12-15",
+      "classes": [
+        "image.generate"
+      ]
+    },
+    {
+      "id": "arena-image-edit",
+      "name": "Arena Image Edit",
+      "url": "https://arena.ai/leaderboard/image-edit",
+      "metric": "Elo",
+      "fetched": "2026-12-15",
+      "classes": [
+        "image.edit"
+      ]
+    },
+    {
+      "id": "aa-image-editing",
+      "name": "Artificial Analysis Image Editing v2.1",
+      "url": "https://artificialanalysis.ai/image/leaderboard/editing",
+      "metric": "Elo",
+      "fetched": "2026-12-15",
+      "classes": [
+        "image.edit"
+      ]
+    }
+  ],
+  "aliases": {
+    "GPT-6.3 Astra": "gpt-6.3-astra",
+    "GPT-6.3 Astra (Codex)": "gpt-6.3-astra",
+    "GPT-6.3 Astra (Max)": "gpt-6.3-astra",
+    "GPT-6.3 Astra Max": "gpt-6.3-astra",
+    "GPT-6.2 Astra": "gpt-6.2-astra",
+    "GPT-6.2 Astra (Codex)": "gpt-6.2-astra",
+    "GPT-6.2 Astra (Max)": "gpt-6.2-astra",
+    "GPT-6.2 Sol": "gpt-6.2-sol",
+    "GPT-6.2 Sol (Codex)": "gpt-6.2-sol",
+    "GPT-6.2 Sol (Max)": "gpt-6.2-sol",
+    "GPT-6.2 Sol Max": "gpt-6.2-sol",
+    "GPT-6.1 Terra": "gpt-6.1-terra",
+    "GPT-6.1 Terra (Codex)": "gpt-6.1-terra",
+    "GPT-6.1 Terra Max": "gpt-6.1-terra",
+    "GPT-6 Luna (Codex)": "gpt-6-luna",
+    "GPT-6 Luna Max": "gpt-6-luna",
+    "Claude Fable 5.2": "claude-fable-5-2",
+    "Fable 5.2 (Claude Code)": "claude-fable-5-2",
+    "Claude Fable 5.2 (xHigh)": "claude-fable-5-2",
+    "Claude Fable 5.2 (Max)": "claude-fable-5-2",
+    "Claude Fable 5.2 Max, Default Fallback": "claude-fable-5-2",
+    "Claude Opus 5.5": "claude-opus-5-5",
+    "Opus 5.5 (Claude Code)": "claude-opus-5-5",
+    "Claude Opus 5.5 (Max)": "claude-opus-5-5",
+    "Claude Opus 5.5 (High)": "claude-opus-5-5",
+    "Claude Opus 5.5 Max, Default Fallback": "claude-opus-5-5",
+    "Claude Sonnet 5.5": "claude-sonnet-5-5",
+    "Sonnet 5.5 (Claude Code)": "claude-sonnet-5-5",
+    "Claude Sonnet 5.5 (xHigh)": "claude-sonnet-5-5",
+    "Claude Sonnet 5.5 Max, Default Fallback": "claude-sonnet-5-5",
+    "Claude Haiku 5.5": "claude-haiku-5-5",
+    "Haiku 5.5 (Claude Code)": "claude-haiku-5-5",
+    "Claude Haiku 5.5 Max": "claude-haiku-5-5",
+    "Opus 5 (Claude Code)": "claude-opus-5",
+    "Sonnet 5 (Claude Code)": "claude-sonnet-5",
+    "Gemini 4 Hydrogen": "gemini-4-hydrogen",
+    "Gemini 4 Hydrogen (Antigravity CLI)": "gemini-4-hydrogen",
+    "Gemini 4 Hydrogen Xhigh": "gemini-4-hydrogen",
+    "GPT-Image-2.5 Sunburst": "gpt-image-2.5-sunburst",
+    "GPT-Image-2.6 Sunburst (Medium)": "gpt-image-2.6-sunburst",
+    "GPT Image 2.6 Sunburst (max)": "gpt-image-2.6-sunburst",
+    "GPT Image 2.6 Flare (max)": "gpt-image-2.6-flare",
+    "GPT-Image-2 (Medium)": "gpt-image-2",
+    "GPT Image 2 (high)": "gpt-image-2",
+    "Seedream 5.5": "seedream-5.5",
+    "FLUX 3.1 Image (Fast)": "flux-3.1-fast",
+    "FLUX 3.1 Image (Quality)": "flux-3.1-quality",
+    "Recraft V4.1 Utility": "recraft-v4.1-utility",
+    "Ideogram 4.0 (Quality)": "ideogram-4.0-quality",
+    "Ideogram 4.6 (High)": "ideogram-4.6-high",
+    "FLUX.2 [dev]": "flux.2-dev"
+  },
+  "scores": [
+    {
+      "source": "vals-terminal-bench-4.1",
+      "name": "GPT-6.3 Astra",
+      "score": 71.72,
+      "date": "2026-12-12"
+    },
+    {
+      "source": "vals-terminal-bench-4.1",
+      "name": "Claude Fable 5.2",
+      "score": 66.16,
+      "date": "2026-12-12"
+    },
+    {
+      "source": "vals-terminal-bench-4.1",
+      "name": "GPT-6.2 Astra",
+      "score": 65.66,
+      "date": "2026-12-12"
+    },
+    {
+      "source": "vals-terminal-bench-4.1",
+      "name": "Claude Sonnet 5.5",
+      "score": 63.64,
+      "date": "2026-12-12"
+    },
+    {
+      "source": "vals-terminal-bench-4.1",
+      "name": "Claude Opus 5.5",
+      "score": 62.12,
+      "date": "2026-12-12"
+    },
+    {
+      "source": "vals-terminal-bench-4.1",
+      "name": "GPT-6.2 Sol",
+      "score": 58.08,
+      "date": "2026-12-12"
+    },
+    {
+      "source": "vals-terminal-bench-4.1",
+      "name": "Gemini 4 Hydrogen",
+      "score": 53.53,
+      "date": "2026-12-12"
+    },
+    {
+      "source": "vals-terminal-bench-4.1",
+      "name": "GPT-6.1 Terra",
+      "score": 51.01,
+      "date": "2026-12-12"
+    },
+    {
+      "source": "vals-terminal-bench-4.1",
+      "name": "Claude Haiku 5.5",
+      "score": 35.86,
+      "date": "2026-12-12"
+    },
+    {
+      "source": "snorkel-terminal-bench-4.1",
+      "name": "GPT-6.3 Astra (Codex)",
+      "score": 68.2,
+      "date": "2026-11-09"
+    },
+    {
+      "source": "snorkel-terminal-bench-4.1",
+      "name": "Opus 5.5 (Claude Code)",
+      "score": 65.8,
+      "date": "2026-11-09"
+    },
+    {
+      "source": "snorkel-terminal-bench-4.1",
+      "name": "Fable 5.2 (Claude Code)",
+      "score": 65.8,
+      "date": "2026-11-09"
+    },
+    {
+      "source": "snorkel-terminal-bench-4.1",
+      "name": "Sonnet 5.5 (Claude Code)",
+      "score": 63.9,
+      "date": "2026-11-09"
+    },
+    {
+      "source": "snorkel-terminal-bench-4.1",
+      "name": "GPT-6.2 Astra (Codex)",
+      "score": 62.1,
+      "date": "2026-11-09"
+    },
+    {
+      "source": "snorkel-terminal-bench-4.1",
+      "name": "GPT-6.2 Sol (Codex)",
+      "score": 61.5,
+      "date": "2026-11-09"
+    },
+    {
+      "source": "snorkel-terminal-bench-4.1",
+      "name": "Gemini 4 Hydrogen (Antigravity CLI)",
+      "score": 56.4,
+      "date": "2026-11-09"
+    },
+    {
+      "source": "snorkel-terminal-bench-4.1",
+      "name": "Opus 5 (Claude Code)",
+      "score": 53.3,
+      "date": "2026-11-09"
+    },
+    {
+      "source": "snorkel-terminal-bench-4.1",
+      "name": "GPT-6.1 Terra (Codex)",
+      "score": 53.3,
+      "date": "2026-11-09"
+    },
+    {
+      "source": "snorkel-terminal-bench-4.1",
+      "name": "Haiku 5.5 (Claude Code)",
+      "score": 40,
+      "date": "2026-11-09"
+    },
+    {
+      "source": "snorkel-terminal-bench-4.1",
+      "name": "GPT-6 Luna (Codex)",
+      "score": 15.2,
+      "date": "2026-11-09"
+    },
+    {
+      "source": "snorkel-terminal-bench-4.1",
+      "name": "Sonnet 5 (Claude Code)",
+      "score": 12.1,
+      "date": "2026-11-09"
+    },
+    {
+      "source": "arena-webdev",
+      "name": "GPT-6.3 Astra (Max)",
+      "score": 1951,
+      "date": "2026-12-13"
+    },
+    {
+      "source": "arena-webdev",
+      "name": "Claude Opus 5.5 (Max)",
+      "score": 1818,
+      "date": "2026-12-13"
+    },
+    {
+      "source": "arena-webdev",
+      "name": "Claude Fable 5.2 (xHigh)",
+      "score": 1817,
+      "date": "2026-12-13"
+    },
+    {
+      "source": "arena-webdev",
+      "name": "GPT-6.2 Astra (Max)",
+      "score": 1774,
+      "date": "2026-12-13"
+    },
+    {
+      "source": "arena-webdev",
+      "name": "Claude Sonnet 5.5 (xHigh)",
+      "score": 1771,
+      "date": "2026-12-13"
+    },
+    {
+      "source": "arena-webdev",
+      "name": "GPT-6.2 Sol (Max)",
+      "score": 1754,
+      "date": "2026-12-13"
+    },
+    {
+      "source": "arena-text",
+      "name": "Claude Opus 5.5 (High)",
+      "score": 1507,
+      "date": "2026-11-22"
+    },
+    {
+      "source": "arena-text",
+      "name": "Claude Fable 5.2 (Max)",
+      "score": 1502,
+      "date": "2026-11-22"
+    },
+    {
+      "source": "aa-intelligence-index",
+      "name": "Claude Fable 5.2 Max, Default Fallback",
+      "score": 65
+    },
+    {
+      "source": "aa-intelligence-index",
+      "name": "GPT-6.3 Astra Max",
+      "score": 64
+    },
+    {
+      "source": "aa-intelligence-index",
+      "name": "Claude Opus 5.5 Max, Default Fallback",
+      "score": 59
+    },
+    {
+      "source": "aa-intelligence-index",
+      "name": "GPT-6.2 Sol Max",
+      "score": 57
+    },
+    {
+      "source": "aa-intelligence-index",
+      "name": "Claude Sonnet 5.5 Max, Default Fallback",
+      "score": 55
+    },
+    {
+      "source": "aa-intelligence-index",
+      "name": "Gemini 4 Hydrogen Xhigh",
+      "score": 54
+    },
+    {
+      "source": "aa-intelligence-index",
+      "name": "GPT-6.1 Terra Max",
+      "score": 51
+    },
+    {
+      "source": "aa-intelligence-index",
+      "name": "Claude Haiku 5.5 Max",
+      "score": 37
+    },
+    {
+      "source": "aa-intelligence-index",
+      "name": "GPT-6 Luna Max",
+      "score": 28
+    },
+    {
+      "source": "arena-text-to-image",
+      "name": "GPT-Image-2.5 Sunburst",
+      "score": 1429,
+      "date": "2026-12-08"
+    },
+    {
+      "source": "arena-text-to-image",
+      "name": "GPT-Image-2.6 Sunburst (Medium)",
+      "score": 1415,
+      "date": "2026-12-08"
+    },
+    {
+      "source": "arena-text-to-image",
+      "name": "GPT-Image-2 (Medium)",
+      "score": 1381,
+      "date": "2026-12-08"
+    },
+    {
+      "source": "arena-text-to-image",
+      "name": "Seedream 5.5",
+      "score": 1296,
+      "date": "2026-12-08"
+    },
+    {
+      "source": "aa-text-to-image",
+      "name": "GPT Image 2.6 Sunburst (max)",
+      "score": 1264
+    },
+    {
+      "source": "aa-text-to-image",
+      "name": "GPT Image 2.6 Flare (max)",
+      "score": 1228
+    },
+    {
+      "source": "aa-text-to-image",
+      "name": "GPT Image 2 (high)",
+      "score": 1198
+    },
+    {
+      "source": "aa-text-to-image",
+      "name": "FLUX 3.1 Image (Fast)",
+      "score": 1186
+    },
+    {
+      "source": "aa-text-to-image",
+      "name": "FLUX 3.1 Image (Quality)",
+      "score": 1183
+    },
+    {
+      "source": "aa-text-to-image",
+      "name": "Seedream 5.5",
+      "score": 1133
+    },
+    {
+      "source": "aa-text-to-image",
+      "name": "Recraft V4.1 Utility",
+      "score": 1026
+    },
+    {
+      "source": "aa-text-to-image",
+      "name": "Ideogram 4.0 (Quality)",
+      "score": 1024
+    },
+    {
+      "source": "aa-text-to-image",
+      "name": "FLUX.2 [dev]",
+      "score": 1000
+    },
+    {
+      "source": "arena-image-edit",
+      "name": "GPT-Image-2.5 Sunburst",
+      "score": 1518,
+      "date": "2026-12-08"
+    },
+    {
+      "source": "arena-image-edit",
+      "name": "GPT-Image-2.6 Sunburst (Medium)",
+      "score": 1481,
+      "date": "2026-12-08"
+    },
+    {
+      "source": "arena-image-edit",
+      "name": "Seedream 5.5",
+      "score": 1417,
+      "date": "2026-12-08"
+    },
+    {
+      "source": "aa-image-editing",
+      "name": "GPT Image 2.6 Sunburst (max)",
+      "score": 1212
+    },
+    {
+      "source": "aa-image-editing",
+      "name": "FLUX 3.1 Image (Quality)",
+      "score": 1170
+    },
+    {
+      "source": "aa-image-editing",
+      "name": "Seedream 5.5",
+      "score": 1158
+    },
+    {
+      "source": "aa-image-editing",
+      "name": "Ideogram 4.6 (High)",
+      "score": 1088
+    }
+  ]
+}
