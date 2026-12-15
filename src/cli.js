@@ -7,6 +7,7 @@ const { buildRoute, formatRoute, resolveClass } = require('./route')
 const { runTask } = require('./run')
 const { formatPlans, loadPlans, PLANS_SEED, refreshPlans, validatePlans } = require('./plans')
 const { execWithSecrets } = require('./exec')
+const { formatPlan, planGrill, startGrill, stepGrill } = require('./grill')
 
 const USAGE = `fleet — route work to the best available AI subscription or API
 
@@ -21,10 +22,13 @@ Usage:
   fleet run --class <class|role> --title <title> --prompt-file <file>
             [--project <dir>] [--out <dir>] [--dry-run]
   fleet exec --with <resource>[,<resource>] -- <command> [args...]
+  fleet grill --input <file> [--class <class>] [--rounds N] [--panel <ref>,<ref>]
+              [--author <ref>] [--project <dir>] [--dry-run] [--yes]
+  fleet grill step --dir <grill log dir>  (run by the grill coordinator worker)
 
 Files live in FLEET_HOME (default ~/.agents/fleet). Exit code 3: not an Orca session.`
 
-const FLAGS = new Set(['offline', 'json', 'dry-run', 'help'])
+const FLAGS = new Set(['offline', 'json', 'dry-run', 'help', 'yes'])
 
 function parseArgs(argv) {
   const positional = []
@@ -133,6 +137,7 @@ async function main(argv = process.argv.slice(2), deps = {}) {
       }
       return result.code
     }
+    if (command === 'grill') return await grillCommand({ positional, options, config, home, projectDir, env, now, deps, out, err })
     if (command === 'exec') {
       const resourceIds = String(options.with ?? '').split(',').map((s) => s.trim()).filter(Boolean)
       const [cmd, ...args] = rest ?? []
@@ -174,6 +179,47 @@ function benchCommand({ positional, options, config, home, out, err }) {
   }
   err('Usage: fleet bench refresh [--from <file>] | fleet bench validate [--file <file>]')
   return 2
+}
+
+async function grillCommand({ positional, options, config, home, projectDir, env, now, deps, out, err }) {
+  const inventory = requireInventory(home)
+  if (positional[1] === 'step') {
+    if (!options.dir) throw new Error('fleet grill step needs --dir')
+    const result = await stepGrill({ config, inventory, dir: path.resolve(options.dir), env, now, orcaCall: deps.orcaCall })
+    ;(result.code === 0 ? out : err)(result.message)
+    return result.code
+  }
+  if (positional[1]) throw new Error(`Unknown grill subcommand "${positional[1]}"`)
+  if (!options.input) throw new Error('fleet grill needs --input <file>')
+  const inputFile = path.resolve(options.input)
+  if (!require('node:fs').existsSync(inputFile)) throw new Error(`Input file not found: ${inputFile}`)
+  const { bench } = loadBenchmarks(home)
+  const { plans } = loadPlans(home)
+  const cls = resolveClass(config, options.class || 'docs').cls
+  const plan = planGrill({
+    config,
+    inventory,
+    bench,
+    plans,
+    cls,
+    rounds: options.rounds === undefined ? undefined : Number(options.rounds),
+    panel: options.panel ? String(options.panel).split(',').map((s) => s.trim()).filter(Boolean) : null,
+    author: options.author,
+    now,
+  })
+  out(options.json ? JSON.stringify(plan, null, 2) : formatPlan(plan))
+  if (options['dry-run']) {
+    out(`Dry run: nothing started. A run logs to ${path.join(projectDir, '.agents', 'fleet', 'grill')}${path.sep}<slug>.`)
+    return 0
+  }
+  if (!options.yes) {
+    err('Not started: check the budget above, then re-run with --yes to start.')
+    return 1
+  }
+  const result = await startGrill({ config, inventory, bench, plans, plan, inputFile, projectDir, env, now, orcaCall: deps.orcaCall })
+  if (result.message) (result.code === 0 ? out : err)(result.message)
+  if (result.dir) out(`Grill log: ${result.dir}`)
+  return result.code
 }
 
 function plansCommand({ positional, options, config, home, out, err, now }) {

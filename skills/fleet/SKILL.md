@@ -1,7 +1,7 @@
 ---
 name: fleet
 description: Use when work should go to the best available AI subscription or API key — to see which agents and API keys this machine has (detect), which model fits a task class such as implement, review, ui, image.generate or sprite.pixel (route), to start that work as a nested Orca worker (run), or to run a command with one provider's API key injected (exec). Also for refreshing the benchmark scores routing uses.
-argument-hint: "[detect | route [--class <c>] | run --class <c> --title <t> --prompt-file <f> | exec --with <res> -- <cmd> | bench refresh]"
+argument-hint: "[detect | route [--class <c>] | run --class <c> --title <t> --prompt-file <f> | grill --input <f> | plans | exec --with <res> -- <cmd> | bench refresh]"
 allowed-tools: Bash(node "${CLAUDE_PLUGIN_ROOT}/bin/fleet.js" *)
 ---
 
@@ -26,6 +26,7 @@ run `fleet route` and summarise the first candidate per class.
 | Which resource for a task class (or a project role)? | `fleet route --class <class>` — omit `--class` for every class |
 | Start the work on the best candidate as a nested Orca worker | `fleet run --class <class> --title "<title>" --prompt-file <file> [--project <dir>] [--out <dir>]` |
 | Preview what `run` would start | add `--dry-run` |
+| Grill an idea, spec or code with reviewers from several vendors | `fleet grill --input <file> [--class <c>]` shows the panel and budget; show them to the user and add `--yes` only after they agree |
 | Run a command that needs a provider key | `fleet exec --with <resource>[,<resource>] -- <command> [args...]` |
 | Compare what each subscription plan is worth at API prices | `fleet plans [--model <id>]`; install a plans file with `fleet plans refresh --from <file>` |
 | Install a new benchmarks file | `fleet bench refresh --from <file>`; check one with `fleet bench validate --file <file>` |
@@ -40,6 +41,9 @@ Resources: `claude`, `codex`, `antigravity` (agents via Orca), `openai`, `runwar
 - `fleet run` exits **3** outside an Orca session: then do the work with your own subagents or
   tell the user. It never retries a start; if it fails, report the error and do not run it again
   on your own.
+- `fleet grill --yes` starts one coordinator worker and returns; the coordinator runs
+  `fleet grill step` itself. Never run `grill step` from the user's chat. Results land in
+  `<project>/.agents/fleet/grill/<slug>/report.md`.
 - Write the task prompt to a file first; `run` prepends routing notes (API resource, output
   folder for media classes) and hands the file to the worker.
 - Keys live only in `~/.agents/fleet/secrets.env`. Never read, print, copy or pass that file or

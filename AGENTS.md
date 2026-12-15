@@ -16,6 +16,8 @@ step with behaviour changes.
 - `src/plans.js` — subscription value (`plans.json`): validation, lookup, `fleet plans` table;
   `route.js` uses it as the tie-break among subscriptions within the margin.
 - `src/run.js` — starts one nested Orca worker for a route.
+- `src/grill.js` — grill mode: panel and budget (`planGrill`), log directory, the `grill step`
+  state machine run by the coordinator worker; starts workers through `run.js`.
 - `data/benchmarks.json` — seed scores; `data/plans.json` — seed plan measurements; `data/RESEARCH.md` — every page used and every gap.
 - `skills/fleet/SKILL.md`, `.claude-plugin/plugin.json` — the plugin. No routing logic in skill text.
 

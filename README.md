@@ -6,7 +6,7 @@ sprite and model APIs) are available, ranks them per task class from public benc
 and dispatches work: nested Orca sessions for subscriptions, key-injected processes for
 pay-per-call APIs.
 
-Status: v1. See [docs/spec.md](docs/spec.md).
+Status: v1 plus subscription value and grill mode. See [docs/spec.md](docs/spec.md).
 
 ## Requirements
 
@@ -34,6 +34,7 @@ node bin/fleet.js exec --with pixellab -- node scripts/make-sprite.js
 | `plans [--model <id>] [--json]` | Subscription value: what each plan's limit is worth at API prices per model, with multiplier, source and date. `plans refresh [--from <file>]` installs a plans file (default: the seed `data/plans.json`); `plans validate [--file <f>]` only checks. |
 | `route [--class <class\|role>] [--json]` | Ranked candidates per class with the reason for each place, and the excluded resources with why. |
 | `run --class <c> --title <t> --prompt-file <f> [--project <dir>] [--out <dir>] [--dry-run]` | Starts one nested Orca worker (`orca orchestration worker-start --worktree current --keep-open`) on the first candidate. API candidates run on the `run.apiDriver` agent, told to use `fleet exec`. Exit code 3 outside Orca; never retries. |
+| `grill --input <file> [--class <c>] [--rounds N] [--panel <refs>] [--author <ref>] [--dry-run] [--yes]` | Multi-vendor review loop: reviewers from vendors other than the author's critique, the author revises, until no blocker/major finding, a repeat, an unchanged version or the round ceiling (default 3). Shows the budget; starts only with `--yes`, as one nested coordinator worker. Log in `<project>/.agents/fleet/grill/<slug>/`. Exit 3 outside Orca. |
 | `exec --with <res>[,<res>] -- <cmd...>` | Runs the command with only those resources' keys in its environment; every other known key is stripped. |
 
 Files live in `FLEET_HOME` (default `~/.agents/fleet`): `config.toml`, `secrets.env`,
@@ -73,6 +74,11 @@ models = ["claude/claude-haiku-5-5"]
 
 [resources.claude]
 tier = "claude-ultra"                # your plan; matches a plan id in plans.json
+
+[grill]
+rounds = 3                           # default; maxRounds = 5 is the hard ceiling
+reviewers = 2                        # per round, at most 2
+# panel = ["codex", "antigravity"]   # reviewer refs; author = "claude/claude-opus-5-5"
 
 [resources.runware]
 models = ["seedream-5.5"]            # models an API resource is offered with

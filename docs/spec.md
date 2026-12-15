@@ -1,6 +1,6 @@
 # fleet — v1 specification
 
-Status: v1 implemented, 2026-12-15 (see "Open questions" for what was verified).
+Status: v1 implemented, 2026-12-15; subscription value (0.2.0) and grill mode (0.3.0) the same day (see "Open questions" for what was verified).
 
 ## Goal
 
@@ -16,8 +16,8 @@ agents, or a process with the right API key for pay-per-call providers.
 - Integration with BMAD, Superpowers or any other workflow framework. Those get thin
   adapter plugins later; the core never references them (see [Adapters](#adapters)).
 - Changing how existing projects load their own keys.
-- [Grill mode](#grill-mode-planned-v2): specified below, not implemented. [Subscription
-  value](#subscription-value) is implemented since 0.2.0.
+- Nothing planned is outstanding: [subscription value](#subscription-value) is implemented
+  since 0.2.0, [grill mode](#grill-mode) since 0.3.0.
 
 ## Concepts
 
@@ -66,6 +66,8 @@ Example defaults: `image.generate` → codex (subscription) → openai → runwa
 | `fleet route [--class <c>]` | Prints the resolved route(s) and why each candidate is where it is. |
 | `fleet run --class <c> --title <t> --prompt-file <f> [--project <dir>]` | Resolves the route and starts a nested Orca worker of the current chat on the first candidate (generalised `orca_worker_session.py`). Image classes on an agent run as a worker told to save output to a given path. |
 | `fleet exec --with <res>[,<res>] -- <cmd...>` | Runs a command with the named resources' secrets injected into its environment only. |
+| `fleet plans [--model <id>]` | Subscription value table; `plans refresh` / `plans validate`. See [Subscription value](#subscription-value). |
+| `fleet grill --input <file> …` | Multi-vendor review loop through nested Orca workers. See [Grill mode](#grill-mode). |
 
 ## Files
 
@@ -167,59 +169,87 @@ Limits change without notice. Whether a measured plan maps to the user's real ti
 call (`tier` is set by hand). Per-plan figures without a model (Wokey, whichmodelhq) are not
 stored yet: the format has no model-agnostic row.
 
-## Grill mode (planned, v2)
+## Grill mode
 
-Not implemented; design only.
+Implemented 2026-12-15 in 0.3.0 (`src/grill.js`). Each open question of the design was resolved
+with the most conservative option; the choices are under "Decisions" below.
 
 **Idea.** An idea, spec or piece of code goes round a panel of different agents and models,
 **from at least two vendors**, until the critics stop finding anything material. Different
 vendors catch different blind spots.
 
 ```
-fleet grill --input <file> [--class <c>] [--rounds N] [--panel <ref>,<ref>,...] [--project <dir>]
+fleet grill --input <file> [--class <c>] [--rounds N] [--panel <ref>,<ref>,...] [--author <ref>]
+            [--project <dir>] [--dry-run] [--yes]
+fleet grill step --dir <log dir>        # run by the grill coordinator only
 ```
+
+`--class` defaults to `docs`; only text classes are accepted.
+
+**Start.** `fleet grill` prints the author, the reviewer pool, the reviewers per round and the
+budget (`rounds × (reviewers + 1 author) + 1 coordinator` agent sessions). `--dry-run` stops
+there with exit 0 and works outside Orca; without `--yes` it exits 1 and starts nothing. With
+`--yes` it exits 3 outside Orca; otherwise it creates the log directory and starts one nested
+Orca worker, the grill coordinator (`grill.coordinator`, default the first agent of
+`fleet route --class mechanical`), through the same start path as `fleet run`. The user's chat
+does nothing more.
 
 **Round.**
 
-1. One or two reviewers (each a nested Orca worker, started like `fleet run`) read the current
-   version and write a critique: a list of findings, each marked `blocker`, `major` or `minor`
-   with a one-line rationale.
-2. The author, a model other than the reviewers of that round, rewrites the input to answer the
-   findings. It may reject a finding with a stated reason; rejections go in the log.
-3. The round is appended to a log `<project>/.agents/fleet/grill/<slug>/log.md`. Each version is
-   kept as `v<N>.<ext>`.
+1. One or two reviewers (`grill.reviewers`, default 2, capped at 2 and at the pool size), each a
+   nested worker of the coordinator, read the current version and write
+   `round-<N>/review-<k>.json`: `{ "findings": [{ "id", "severity", "title", "rationale",
+   "new_argument" }] }`. The prompt carries a severity rubric (`blocker`, `major`, `minor`; the
+   lower level when unsure) and every earlier finding with its status. New ids are
+   `<round>.<reviewer>.<i>`; an earlier finding is raised again only under its id with a
+   `new_argument`.
+2. The author, from a vendor other than every reviewer, writes the full revised document to
+   `v<N>.<ext>` and a decision per finding (`accepted`, or `rejected` with a reason) to
+   `round-<N>/author.json`. It edits nothing else; the original input is never changed.
+3. The round goes into `log.md`; `state.json` holds the machine-readable state (findings with
+   status, history, workers started).
 
-**Panel and roles.** By default the panel is taken from `fleet route --class <c>` (`review` for
-critics; the input's class, such as `implement` or `docs`, for the author). fleet picks the
-top candidates and enforces vendor diversity: no round has author and reviewer from the same
-vendor, and the panel spans at least two vendors. `--panel` or the project config
-(`[grill] panel = [...]`, `author = ...`, `rounds = ...`) override this. Reviewers rotate
-between rounds.
+Log directory: `<project>/.agents/fleet/grill/<slug>/` (`<slug>` from the input's file name,
+`-2`, `-3`, … when taken), holding `v0.<ext>` (copy of the input), `v<N>.<ext>`, `round-<N>/`,
+`log.md`, `state.json`, the prompts and, at the end, `report.md` (open and rejected findings,
+latest version path).
 
-**Stop.** Whichever comes first: `--rounds N` (default 3, hard ceiling in config); a round in
-which no reviewer reports a `blocker` or `major` finding; or a repeat, where a finding already
-answered or rejected comes back with no new argument. The final report lists open findings and
-rejections for the user.
+**Panel and roles.** By default the author is the first agent of `fleet route --class <c>` and
+the reviewer pool is the best model of each other agent in `fleet route --class review` whose
+vendor (`resources.<id>.vendor`) differs from the author's; so no round has author and reviewer
+from the same vendor and the panel spans at least two. Reviewers rotate between rounds, distinct
+vendors first. `--panel`/`--author` or config (`[grill] panel = [...]`, `author = "..."`,
+`rounds = N`, `reviewers = N`, `coordinator = "..."`) override; a panel that shares the author's
+vendor, or no other vendor available, is an error before anything starts.
 
-**Orchestration.** The grill coordinator does not run inside the user's chat. It is one nested
-worker that starts the reviewer and author workers in turn and waits for their `worker_done`
-notifications without polling, then reports one summary. Start failures are not retried, as in
-`fleet run`. Exit code 3 outside Orca.
+**Stop.** Whichever comes first: `--rounds N` (default `grill.rounds` = 3; above
+`grill.maxRounds` = 5 is refused); a round in which no reviewer reports a `blocker` or `major`;
+a finding already accepted or rejected that comes back without a `new_argument`; a round whose
+new version is identical to the previous one.
 
-**Open questions.**
+**Orchestration.** The coordinator loops: run `fleet grill step --dir <dir>`; on `WAIT` end its
+turn and wait for the named workers' `worker_done` (no polling, no `orchestration check`); on
+`DONE` send its own `worker_done` with the report; on a non-zero exit report failure. `step`
+is a state machine (`review` → `reviewing` → `authoring` → next round or `done`): it starts the
+next workers, never waits and never retries a failed start (the state becomes `failed`). Missing
+or malformed reviewer/author output is an error that changes nothing. Exit code 3 outside Orca.
 
-- Cost: each round runs 2–3 sessions on top models. It needs a budget (rounds × panel size)
-  shown before the start and a confirmation, and later the subscription value data above for
-  choosing the panel.
-- How to measure "material": severity is set by the reviewer, so it is subjective. Options are
-  a required severity rubric per class, a separate judge model that triages findings, or the
-  share of findings the author accepts.
-- How to avoid endless edits: the round ceiling; finding ids that carry across rounds, so a
-  repeat is detectable; "rejected with reason" as a final state; a minimum diff, so a round that
-  changes almost nothing stops the run; reviewers told to judge only the current diff after
-  round 1.
-- Code inputs: whether the author runs tests between rounds, and in which worktree.
-- Whether the log should be machine-readable (JSON) as well as Markdown.
+**Decisions** (the design's open questions, most conservative option each):
+
+- Cost: the budget is always shown and `--yes` is required; reviewers per round capped at 2;
+  rounds capped by `grill.maxRounds`. Subscription value is not used to choose the panel yet.
+- "Material": a severity rubric in the reviewer prompt, reviewer-assigned. No judge model and no
+  acceptance-share metric.
+- Endless edits: rounds ceiling; finding ids carried across rounds with repeats detected;
+  "rejected with reason" final; an unchanged version stops the run. No fuzzy minimum-diff
+  threshold.
+- Code inputs: the author only writes the next version file; it does not run tests, build or
+  touch the worktree. A grill over code reviews text, not behaviour.
+- Log: Markdown (`log.md`, `report.md`) and JSON (`state.json`, review and author files).
+
+**Still open.** Subscription value for choosing the panel; a judge model for severity; running
+tests for code inputs in a separate worktree; whether reviewers should see a diff instead of the
+whole version after round 1. Not yet run end to end with real workers (tests are offline).
 
 ## Open questions
 

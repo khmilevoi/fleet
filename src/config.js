@@ -19,8 +19,19 @@ const DEFAULTS = {
   run: {
     apiDriver: 'claude',
   },
+  // fleet grill: rounds default and hard ceiling, reviewers per round, optional fixed panel
+  // (reviewer refs), author and coordinator refs. Empty means "taken from fleet route".
+  grill: {
+    rounds: 3,
+    maxRounds: 5,
+    reviewers: 2,
+    panel: [],
+    author: '',
+    coordinator: '',
+  },
   resources: {
     claude: {
+      vendor: 'anthropic',
       kind: 'agent',
       billing: 'subscription',
       orcaAgent: 'claude',
@@ -28,6 +39,7 @@ const DEFAULTS = {
       capabilities: [...TEXT_CLASSES],
     },
     codex: {
+      vendor: 'openai',
       kind: 'agent',
       billing: 'subscription',
       orcaAgent: 'codex',
@@ -36,6 +48,7 @@ const DEFAULTS = {
       scoreAs: { 'image.generate': 'gpt-image-2', 'image.edit': 'gpt-image-2' },
     },
     antigravity: {
+      vendor: 'google',
       kind: 'agent',
       billing: 'subscription',
       orcaAgent: 'antigravity',
@@ -43,6 +56,7 @@ const DEFAULTS = {
       capabilities: [...TEXT_CLASSES],
     },
     openai: {
+      vendor: 'openai',
       kind: 'api',
       billing: 'pay-per-call',
       secrets: ['OPENAI_API_KEY'],
@@ -51,6 +65,7 @@ const DEFAULTS = {
       models: ['gpt-image-2'],
     },
     runware: {
+      vendor: 'runware',
       kind: 'api',
       billing: 'pay-per-call',
       secrets: ['RUNWARE_API_KEY'],
@@ -58,6 +73,7 @@ const DEFAULTS = {
       models: [],
     },
     replicate: {
+      vendor: 'replicate',
       kind: 'api',
       billing: 'pay-per-call',
       secrets: ['REPLICATE_API_TOKEN'],
@@ -65,6 +81,7 @@ const DEFAULTS = {
       models: [],
     },
     pixellab: {
+      vendor: 'pixellab',
       kind: 'api',
       billing: 'pay-per-call',
       secrets: ['PIXELLAB_API_KEY'],
@@ -73,6 +90,7 @@ const DEFAULTS = {
       models: ['pixellab'],
     },
     retrodiffusion: {
+      vendor: 'retrodiffusion',
       kind: 'api',
       billing: 'pay-per-call',
       secrets: ['RD_API_KEY'],
